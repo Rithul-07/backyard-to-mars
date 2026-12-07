@@ -4,6 +4,8 @@
 export const MIN_TIME = 300;            // the scripted bot needs ~600 s; nobody gets near 300 s fairly
 export const MAX_TIME = 6 * 3600;
 export const TOP_N = 10;
+export const MISSIONS = 6;              // missions in a run; the sixth is the colony ship, so 6 means it reached Mars
+const MIN_PER_MISSION = 30;             // nobody flies a mission in under 30 s
 const LOOKS = ['accent', 'blue', 'green', 'magenta', 'red', 'yellow'];
 
 export const HEADERS = {
@@ -30,13 +32,20 @@ export function cleanName(name) {
 }
 
 // Check a submission and say which boards it goes on, or why it doesn't.
+// A run is either a win (won: true, time to Mars) or a run in progress or lost (won: false,
+// prog = missions flown, time when it got there). A body without `won` is a win, as the first
+// version of the game sent only wins.
 export function validate(body, now = Date.now()) {
   if (!body || typeof body !== 'object') return { error: 'bad request' };
   const { pid, time, daily, look, allTime } = body;
   if (typeof pid !== 'string' || !/^[a-z0-9]{16,40}$/.test(pid)) return { error: 'bad player id' };
   const name = cleanName(body.name);
   if (!name) return { error: 'bad name' };
-  if (typeof time !== 'number' || !Number.isFinite(time) || time < MIN_TIME || time > MAX_TIME) return { error: 'time out of range' };
+  const won = body.won ?? true;
+  if (typeof won !== 'boolean') return { error: 'bad result' };
+  const prog = won ? MISSIONS : body.prog;
+  if (!Number.isInteger(prog) || prog < 0 || prog >= MISSIONS + (won ? 1 : 0)) return { error: 'bad progress' };
+  if (typeof time !== 'number' || !Number.isFinite(time) || time > MAX_TIME || time < (won ? MIN_TIME : prog * MIN_PER_MISSION)) return { error: 'time out of range' };
   const boards = [];
   if (daily !== null && daily !== undefined) {
     if (!dailyOk(daily, now)) return { error: 'that daily is closed' };
@@ -44,7 +53,7 @@ export function validate(body, now = Date.now()) {
   }
   if (allTime === true) boards.push('all');
   if (!boards.length) return { error: 'no board for this run' };
-  return { pid, name, time: Math.round(time * 10) / 10, look: LOOKS.includes(look) ? look : 'accent', boards };
+  return { pid, name, won, prog, time: Math.round(time * 10) / 10, look: LOOKS.includes(look) ? look : 'accent', boards };
 }
 
 export const boardOk = board => board === 'all' || /^d-\d{8}$/.test(board ?? '');

@@ -1,9 +1,10 @@
 // The Backyard to Mars leaderboard: a Cloudflare Worker over a D1 (SQLite) database.
 //
-//   GET  /top?board=all|d-YYYYMMDD[&pid=…]   the ten fastest times on a board, your own rows marked
-//   POST /score                        { pid, name, time, daily, look, allTime } → your rank on each board
+//   GET  /top?board=all|d-YYYYMMDD[&pid=…]   the top ten of a board, your own rows marked
+//   POST /score            { pid, name, won, prog, time, daily, look, allTime } → your rank on each board
 //
-// Times are seconds to Mars, so lower is better. Only finished runs are sent. A browser game can't
+// Runs that reached Mars rank first, by time to Mars. Every other run ranks by missions flown (prog),
+// then by how soon it got there. The game posts after each new mission, when a run is lost, and on a win. A browser game can't
 // prove a time is honest; this keeps out impossible times, junk and floods, which is what's possible.
 
 import { TOP_N, validate, boardOk, json, HEADERS } from './rules.js';
@@ -16,16 +17,23 @@ async function ipHash(request, salt) {
   return [...new Uint8Array(bytes).slice(0, 12)].map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
+// Ranking: runs that reached Mars first, fastest first; then the rest, furthest first, then fastest.
+const ORDER = 'won DESC, prog DESC, time ASC, at ASC';
+// How many rows on a board beat a given (won, prog, time).
+const RANK_SQL = `SELECT COUNT(*) + 1 AS r FROM scores WHERE board = ?1 AND
+  (won > ?2 OR (won = ?2 AND prog > ?3) OR (won = ?2 AND prog = ?3 AND time < ?4))`;
+const rankOf = (db, board, row) => db.prepare(RANK_SQL).bind(board, row.won, row.prog, row.time).first();
+
 // The top of a board. With the asking player's id, their rows are marked and their own rank comes
 // along even when it's outside the top ten. Ids themselves are never sent out.
 async function top(db, board, pid) {
-  const { results } = await db.prepare('SELECT pid, name, time, look, at FROM scores WHERE board = ? ORDER BY time ASC, at ASC LIMIT ?').bind(board, TOP_N).all();
+  const { results } = await db.prepare(`SELECT pid, name, won, prog, time, look, at FROM scores WHERE board = ? ORDER BY ${ORDER} LIMIT ?`).bind(board, TOP_N).all();
   const { n } = await db.prepare('SELECT COUNT(*) AS n FROM scores WHERE board = ?').bind(board).first();
-  const scores = results.map(({ pid: id, ...row }) => ({ ...row, me: !!pid && id === pid }));
+  const scores = results.map(({ pid: id, won, ...row }) => ({ ...row, won: !!won, me: !!pid && id === pid }));
   let me = null;
   if (pid) {
-    const mine = await db.prepare('SELECT time FROM scores WHERE board = ? AND pid = ?').bind(board, pid).first();
-    if (mine) me = { time: mine.time, rank: (await db.prepare('SELECT COUNT(*) + 1 AS r FROM scores WHERE board = ? AND time < ?').bind(board, mine.time).first()).r };
+    const mine = await db.prepare('SELECT won, prog, time FROM scores WHERE board = ? AND pid = ?').bind(board, pid).first();
+    if (mine) me = { won: !!mine.won, prog: mine.prog, time: mine.time, rank: (await rankOf(db, board, mine)).r };
   }
   return { board, total: n, scores, me };
 }
@@ -46,19 +54,24 @@ async function submit(request, env) {
   const ranks = {};
   const writes = [db.prepare('DELETE FROM recent WHERE at < ?').bind(now - 3600_000)];
   for (const board of v.boards) {
-    // keep each player's best time on each board; a slower run changes nothing but the name
-    writes.push(db.prepare(`INSERT INTO scores (board, pid, name, time, look, at) VALUES (?, ?, ?, ?, ?, ?)
+    // Keep each player's best run on each board; a worse one changes nothing but the name and colour.
+    // (In an UPDATE, SQLite reads every column on the right-hand side as it was before the update.)
+    const better = `(excluded.won > scores.won OR (excluded.won = scores.won AND excluded.prog > scores.prog)
+      OR (excluded.won = scores.won AND excluded.prog = scores.prog AND excluded.time < scores.time))`;
+    writes.push(db.prepare(`INSERT INTO scores (board, pid, name, won, prog, time, look, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT (board, pid) DO UPDATE SET
         name = excluded.name, look = excluded.look,
-        at   = CASE WHEN excluded.time < scores.time THEN excluded.at ELSE scores.at END,
-        time = MIN(scores.time, excluded.time)`).bind(board, v.pid, v.name, v.time, v.look, now));
+        won  = CASE WHEN ${better} THEN excluded.won  ELSE scores.won  END,
+        prog = CASE WHEN ${better} THEN excluded.prog ELSE scores.prog END,
+        time = CASE WHEN ${better} THEN excluded.time ELSE scores.time END,
+        at   = CASE WHEN ${better} THEN excluded.at   ELSE scores.at   END`).bind(board, v.pid, v.name, v.won ? 1 : 0, v.prog, v.time, v.look, now));
   }
   await db.batch(writes);
   for (const board of v.boards) {
-    const mine = await db.prepare('SELECT time FROM scores WHERE board = ? AND pid = ?').bind(board, v.pid).first();
-    const { r } = await db.prepare('SELECT COUNT(*) + 1 AS r FROM scores WHERE board = ? AND time < ?').bind(board, mine.time).first();
+    const mine = await db.prepare('SELECT won, prog, time FROM scores WHERE board = ? AND pid = ?').bind(board, v.pid).first();
+    const { r } = await rankOf(db, board, mine);
     const { n } = await db.prepare('SELECT COUNT(*) AS n FROM scores WHERE board = ?').bind(board).first();
-    ranks[board] = { rank: r, total: n, best: mine.time };
+    ranks[board] = { rank: r, total: n, best: { won: !!mine.won, prog: mine.prog, time: mine.time } };
   }
   return json({ ok: true, ranks });
 }

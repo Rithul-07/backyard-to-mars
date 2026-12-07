@@ -48,3 +48,25 @@ test('board names are checked before they reach the database', () => {
   assert.ok(boardOk('all') && boardOk('d-20261207'));
   assert.ok(!boardOk('d-2026') && !boardOk("all' OR 1=1") && !boardOk(null));
 });
+
+test('a body without `won` is a win from the first version of the game', () => {
+  const v = validate(good, NOW);
+  assert.equal(v.won, true);
+  assert.equal(v.prog, 6);
+});
+
+test('a run in progress goes up with the missions it has flown', () => {
+  const v = validate({ ...good, won: false, prog: 2, time: 140 }, NOW);
+  assert.equal(v.error, undefined);
+  assert.deepEqual([v.won, v.prog, v.time], [false, 2, 140]);
+  assert.equal(validate({ ...good, won: false, prog: 0, time: 75 }, NOW).error, undefined);   // a lost run that never launched
+});
+
+test('progress must be possible: a whole number of missions, short of Mars, not too fast', () => {
+  assert.equal(validate({ ...good, won: false, prog: 6, time: 900 }, NOW).error, 'bad progress');
+  assert.equal(validate({ ...good, won: false, prog: 2.5, time: 900 }, NOW).error, 'bad progress');
+  assert.equal(validate({ ...good, won: false, prog: -1, time: 900 }, NOW).error, 'bad progress');
+  assert.equal(validate({ ...good, won: false, time: 900 }, NOW).error, 'bad progress');
+  assert.equal(validate({ ...good, won: false, prog: 4, time: 60 }, NOW).error, 'time out of range');
+  assert.equal(validate({ ...good, won: 'yes' }, NOW).error, 'bad result');
+});

@@ -244,7 +244,8 @@
   .lb-row .r { font-weight: 800; opacity: .7; text-align: right; }
   .lb-row .d { width: 12px; height: 12px; border-radius: 50%; }
   .lb-row .n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .lb-row .t { font-variant-numeric: tabular-nums; font-weight: 800; }
+  .lb-row .t { font-variant-numeric: tabular-nums; font-weight: 800; white-space: nowrap; }
+  .lb-row .t.dim { font-weight: 600; font-size: 13px; }
   #lb-note { font-size: 13px; margin: 10px 0 0; }
   #board .btn { width: 100%; margin: 12px 0 0; }
   .lbonly { display: none !important; }
@@ -398,7 +399,7 @@
     <tr><td class="key">R</td><td>Research permanent upgrades</td></tr>
     <tr><td class="key">K</td><td>Deliver the open contract</td></tr>
     <tr><td class="key">Walk / click</td><td>Collect a coin bubble</td></tr>
-    <tr class="lbonly"><td class="key">Leaderboard</td><td>Finish a run to post your time: today's daily and all-time</td></tr>
+    <tr class="lbonly"><td class="key">Leaderboard</td><td>Your company shows up after its first launch. Reaching Mars ranks first, fastest first</td></tr>
     <tr><td class="key">G</td><td>On the title: today's daily challenge</td></tr>
     <tr><td class="key">Esc / P</td><td>Pause, resume, back to all games</td></tr>
     <tr><td class="key">N</td><td>On the title: start a new company</td></tr>
@@ -1960,7 +1961,7 @@ function stepLaunch(dt) {
         news(`${coName} flies its first ${M.name}. Neighbours "cautiously impressed"`, true, 'co');
       }
     }
-    if (first) done = L.tier + 1;
+    if (first) { done = L.tier + 1; if (L.tier < 5) postProgress(); }   // the colony ship posts as a win
   }
   if (L.t >= (L.fail ? L.failAt + 2.5 : 11)) {
     launch = null;
@@ -2870,13 +2871,36 @@ async function lbFetch(path, options = {}) {
   if (!r.ok) throw new Error(body.error ?? `HTTP ${r.status}`);
   return body;
 }
-// A won run goes up; the end screen then says where it landed.
-async function submitRun() {
-  $('over-rank').textContent = 'Sending your time to the leaderboard…';
+// Every run goes up: after each new mission, when it's lost, and when it reaches Mars. The server keeps
+// each player's best run, so a worse one changes nothing. A run on no board (free play that collected
+// offline earnings) isn't sent.
+function lbBody(won, prog, time) {
   const daily = mode === 'daily' ? runDaily : null, allTime = !awayUsed;
-  if (daily === null && !allTime) { $('over-rank').textContent = 'This run collected offline earnings, so it stays off the all-time board.'; return; }
+  if (daily === null && !allTime) return null;
+  return { pid: playerId(), name: coName, won, prog, time, daily, look, allTime };
+}
+const postScore = body => lbFetch('/score', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+// Mid-run: quietly, and a miss doesn't matter, as the next mission or the end of the run posts again.
+function postProgress() {
+  const body = LB_SEND ? lbBody(false, done, score) : null;
+  if (body) postScore(body).catch(() => {});
+}
+// What a board shows for a run: the time to Mars, or how far it got and when.
+const runLabel = r => r.won ? formatScore(r.time) : r.prog ? `${MISSIONS[r.prog - 1].name} · ${formatScore(r.time)}` : 'No launch yet';
+// The end of a run; the end screen then says where it landed. Won or lost, it goes up.
+async function submitRun(won) {
+  const body = lbBody(won, won ? MISSIONS.length : done, won ? winTime : score);
+  if (!body) { $('over-rank').textContent = 'This run collected offline earnings, so it stays off the all-time board.'; return; }
+  $('over-rank').textContent = 'Sending your run to the leaderboard…';
   try {
-    const { ranks } = await lbFetch('/score', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pid: playerId(), name: coName, time: winTime, daily, look, allTime }) });
+    let result;
+    try { result = await postScore(body); }
+    catch (error) {                              // a mission posted just before: wait out the cooldown once
+      if (!/too many/.test(error.message)) throw error;
+      await new Promise(r => setTimeout(r, 21000));
+      result = await postScore(body);
+    }
+    const { ranks } = result, daily = body.daily;
     const parts = [];
     if (ranks[`d-${daily}`]) parts.push(`#${ranks[`d-${daily}`].rank} of ${ranks[`d-${daily}`].total} in today's daily`);
     if (ranks.all) parts.push(`#${ranks.all.rank} of ${ranks.all.total} all-time`);
@@ -2901,15 +2925,15 @@ async function showBoard(tab = lbTab) {
     data.scores.forEach((row, k) => {
       const el = document.createElement('div');
       el.className = `lb-row${row.me ? ' me' : ''}`;
-      const cells = [['r', `${k + 1}`], ['d', ''], ['n', row.name], ['t', formatScore(row.time)]];
+      const cells = [['r', `${k + 1}`], ['d', ''], ['n', row.name], [row.won ? 't' : 't dim', runLabel(row)]];
       for (const [cls, text] of cells) { const c = document.createElement('span'); c.className = cls; c.textContent = text; el.append(c); }
       el.children[1].style.background = PALETTE[row.look] ?? PALETTE.accent;
       rows.append(el);
     });
-    const mine = data.me && !data.scores.some(r => r.me) ? ` You're #${data.me.rank} with ${formatScore(data.me.time)}.` : '';
+    const mine = data.me && !data.scores.some(r => r.me) ? ` You're #${data.me.rank} (${runLabel(data.me)}).` : '';
     note.textContent = data.scores.length
-      ? `${data.total} ${data.total === 1 ? 'company has' : 'companies have'} made it to Mars${tab === 'daily' ? ' today' : ''}.${mine}`
-      : tab === 'daily' ? "Nobody has reached Mars in today's daily yet. Be the first." : 'Nobody has reached Mars yet. Be the first.';
+      ? `${data.total} ${data.total === 1 ? 'company' : 'companies'}${tab === 'daily' ? ' today' : ''}. Reaching Mars ranks first, fastest first; the rest by missions flown.${mine}`
+      : tab === 'daily' ? "Nobody has flown today's daily yet. Your company shows up after its first launch." : 'Nobody here yet. Your company shows up after its first launch.';
   } catch (error) {
     note.textContent = `Couldn't reach the leaderboard (${error.message}).`;
   }
@@ -2937,8 +2961,8 @@ function finish(won, opts) {
   $('over-ach').textContent = lines.join(' · ');
   if (researchOpen) toggleResearch();
   $('over-rank').textContent = '';
-  if (won && LB_SEND) submitRun();
-  else if (won && LB_URL) $('over-rank').textContent = 'Test runs (#seed, #debug) stay off the leaderboard.';
+  if (LB_SEND) submitRun(won);
+  else if (LB_URL) $('over-rank').textContent = 'Test runs (#seed, #debug) stay off the leaderboard.';
   endRound(won, opts);
 }
 
@@ -2953,7 +2977,7 @@ if (launchParam('debug') !== null) {
     TYPES, MISSIONS, PAD_COST, TECHS, buyTech, get tech() { return tech; },
     get coins() { return coins; }, get coinsGot() { return coinsGot; }, get market() { return market; }, get away() { return awayInfo; },
     setPlayer(x, z) { playerPos.set(x, 0, z); }, passiveRate, payout, houses, walkers, cars,
-    get awayUsed() { return awayUsed; }, submitRun, showBoard, win(t) { winTime = score = t; finish(true, {}); },
+    get awayUsed() { return awayUsed; }, submitRun, showBoard, postProgress, lbBody, win(t) { winTime = score = t; finish(true, {}); },
   };
   const fpsEl = document.createElement('div');
   fpsEl.style.cssText = 'position:fixed;left:50%;top:60px;z-index:99;font:700 16px monospace;background:#000a;color:#fff;padding:4px 8px';
