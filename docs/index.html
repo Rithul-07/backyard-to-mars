@@ -1,0 +1,2469 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Backyard to Mars</title>
+<meta name="description" content="Grow a backyard rocket company and beat three rivals to Mars">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--background); color: var(--foreground); font-family: ui-rounded, "SF Pro Rounded", Nunito, "Varela Round", system-ui, sans-serif; }
+  canvas { display: block; }
+  .screen { position: fixed; inset: 0; display: none; place-items: center; text-align: center; pointer-events: none; background: color-mix(in srgb, var(--background) 40%, transparent); z-index: 20; }
+  .screen.show { display: grid; }
+  .screen > div { padding: 28px 44px; border-radius: 22px; background: color-mix(in srgb, var(--background) 90%, transparent); border: 1px solid color-mix(in srgb, var(--foreground) 16%, transparent); box-shadow: 0 20px 60px rgba(0,0,0,.35); max-width: 640px; }
+  .screen button, .screen a, .screen [data-click], .screen input { pointer-events: auto; }
+  .screen h1 { margin: 0 0 14px; font-size: 64px; line-height: .95; letter-spacing: 2px; color: var(--accent); }
+  .screen h1 span { color: var(--orange); }
+  .screen p { margin: 8px 0; font-size: 18px; }
+  .kicker { text-transform: uppercase; letter-spacing: 4px; font-size: 13px; opacity: .7; margin-bottom: 8px; }
+  .key { color: var(--accent); font-weight: 700; }
+  .dim { color: color-mix(in srgb, var(--foreground) 55%, var(--background)); }
+  #help table { margin: 12px auto; border-spacing: 20px 5px; font-size: 16px; text-align: left; }
+  .name-row { margin: 16px 0 12px; font-size: 16px; }
+  .name-row input { font: inherit; font-size: 20px; font-weight: 700; text-align: center; width: 280px; padding: 8px 12px; border-radius: 12px; border: 2px solid color-mix(in srgb, var(--accent) 60%, transparent); background: color-mix(in srgb, var(--background) 70%, var(--foreground) 6%); color: var(--foreground); outline: none; }
+  .btn { display: inline-block; text-decoration: none; font: inherit; font-weight: 700; font-size: 17px; padding: 10px 18px; border-radius: 12px; border: none; cursor: pointer; background: var(--accent); color: var(--background); margin: 6px 4px; }
+  .btn.alt { background: color-mix(in srgb, var(--foreground) 14%, transparent); color: var(--foreground); }
+
+  /* ---------- HUD ---------- */
+  #hud { position: fixed; inset: 0; pointer-events: none; z-index: 10; transition: opacity .4s; }
+  body[data-state="title"] #hud { opacity: 0; }
+  .panel { background: color-mix(in srgb, var(--background) 88%, transparent); border: 1px solid color-mix(in srgb, var(--foreground) 14%, transparent); border-radius: 16px; box-shadow: 0 8px 28px rgba(0,0,0,.28); backdrop-filter: blur(6px); }
+  #co { position: absolute; left: 14px; top: 14px; width: 300px; padding: 14px 16px; font-size: 14px; }
+  #co .head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  #co-name { min-width: 0; font-weight: 800; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #clock { font-variant-numeric: tabular-nums; opacity: .8; font-weight: 700; white-space: nowrap; flex-shrink: 0; }
+  #cash { font-size: 34px; font-weight: 800; color: var(--green); margin: 2px 0 4px; font-variant-numeric: tabular-nums; }
+  .meter { height: 8px; border-radius: 6px; background: color-mix(in srgb, var(--foreground) 12%, transparent); overflow: hidden; }
+  .meter i { display: block; height: 100%; width: 0; border-radius: 6px; background: var(--magenta); transition: width .3s; }
+  .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 4px 0; }
+  .label { text-transform: uppercase; letter-spacing: 2px; font-size: 11px; opacity: .65; margin-top: 12px; }
+  #m-name { font-weight: 800; font-size: 17px; }
+  #m-pay { color: var(--green); font-weight: 800; }
+  .req { display: grid; grid-template-columns: 70px 1fr 92px; gap: 8px; align-items: center; margin: 5px 0; font-variant-numeric: tabular-nums; }
+  .req .meter { height: 10px; }
+  .req .n { text-align: right; font-size: 13px; }
+  .req.short .n { color: var(--red); font-weight: 700; }
+  #bottleneck { display: inline-block; margin-top: 8px; padding: 5px 10px; border-radius: 999px; font-weight: 800; font-size: 13px; background: color-mix(in srgb, var(--red) 22%, transparent); color: var(--red); }
+  #bottleneck.ok { background: color-mix(in srgb, var(--green) 22%, transparent); color: var(--green); }
+  #m-status { margin-top: 8px; font-weight: 700; }
+  #m-risk { font-size: 13px; opacity: .85; }
+  #pad-row { font-size: 13px; margin-top: 10px; padding-top: 10px; border-top: 1px solid color-mix(in srgb, var(--foreground) 12%, transparent); }
+
+  #side { position: absolute; right: 14px; top: 14px; width: 250px; display: grid; gap: 10px; }
+  #race, #stock { padding: 12px 14px; font-size: 13px; }
+  #race h3, #stock h3 { margin: 0 0 8px; font-size: 12px; letter-spacing: 3px; text-transform: uppercase; opacity: .7; }
+  .rv { margin: 7px 0; }
+  .rv .row { margin: 0 0 3px; }
+  .rv.you b { color: var(--accent); }
+  .rv .meter i { background: var(--red); }
+  .rv.you .meter i { background: var(--accent); }
+  #stock .row { margin: 3px 0; font-variant-numeric: tabular-nums; }
+  .sw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  .rate { opacity: .7; font-size: 12px; }
+  .bad { color: var(--red); font-weight: 800; }
+
+  #goal { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); padding: 10px 18px; font-size: 17px; font-weight: 700; width: max-content; max-width: min(46vw, calc(100vw - 660px)); text-align: center; }
+  #goal:empty { display: none; }
+
+  #event { position: absolute; left: 50%; top: 74px; transform: translateX(-50%); width: 420px; padding: 16px 18px; display: none; pointer-events: auto; border: 2px solid var(--yellow); }
+  #event.show { display: block; animation: pop .25s ease-out; }
+  #event h2 { margin: 0 0 6px; font-size: 20px; color: var(--yellow); }
+  #event p { margin: 0 0 10px; font-size: 15px; }
+  #event button { display: block; width: 100%; text-align: left; font: inherit; font-size: 15px; font-weight: 700; padding: 9px 12px; margin: 6px 0; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--foreground) 20%, transparent); background: color-mix(in srgb, var(--foreground) 8%, transparent); color: var(--foreground); cursor: pointer; }
+  #event button:hover { background: color-mix(in srgb, var(--accent) 25%, transparent); }
+  #event button .key { margin-right: 6px; }
+  #event .timer { height: 4px; border-radius: 3px; background: var(--yellow); margin-top: 8px; }
+  @keyframes pop { from { transform: translateX(-50%) scale(.9); opacity: 0; } to { transform: translateX(-50%) scale(1); opacity: 1; } }
+
+  #bar { position: absolute; left: 50%; bottom: 50px; transform: translateX(-50%); display: flex; gap: 8px; }
+  .slot { pointer-events: auto; cursor: pointer; width: 96px; padding: 8px 6px 7px; text-align: center; border-radius: 14px; font-size: 12px; font-weight: 700; position: relative; transition: transform .12s; font-family: inherit; color: var(--foreground); }
+  .slot:hover { transform: translateY(-3px); }
+  .slot .k { position: absolute; left: 7px; top: 5px; font-size: 11px; opacity: .6; }
+  .slot .ic { width: 26px; height: 26px; margin: 2px auto 4px; border-radius: 8px; }
+  .slot .c { color: var(--green); font-size: 13px; }
+  .slot.poor .c { color: var(--red); }
+  .slot.locked { opacity: .45; }
+  .slot.locked .c { color: inherit; font-size: 11px; }
+  .slot.sel { outline: 3px solid var(--accent); transform: translateY(-4px); }
+  .slot.hint { animation: hint 1s ease-in-out infinite; }
+  @keyframes hint { 50% { box-shadow: 0 0 0 4px var(--yellow); } }
+  #placing { position: absolute; left: 50%; bottom: 150px; transform: translateX(-50%); padding: 7px 14px; font-size: 14px; font-weight: 700; display: none; }
+  #placing.show { display: block; }
+
+  #ticker { position: absolute; left: 0; right: 0; bottom: 0; height: 36px; display: flex; align-items: center; gap: 12px; padding: 0 16px; font-size: 14px; background: color-mix(in srgb, var(--background) 92%, transparent); border-top: 1px solid color-mix(in srgb, var(--foreground) 12%, transparent); }
+  #ticker .tag { font-weight: 800; color: var(--background); background: var(--red); padding: 2px 8px; border-radius: 6px; font-size: 11px; letter-spacing: 2px; }
+  #news { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: opacity .3s; }
+  #news.fade { opacity: 0; }
+
+  #tip { position: absolute; padding: 8px 12px; font-size: 13px; line-height: 1.45; display: none; transform: translate(-50%, -100%); white-space: nowrap; }
+  #tip.show { display: block; }
+  #pops { position: absolute; inset: 0; overflow: hidden; }
+  .pop { position: absolute; font-weight: 800; font-size: 18px; transform: translate(-50%, -50%); text-shadow: 0 2px 6px rgba(0,0,0,.45); white-space: nowrap; }
+  #toast { position: absolute; left: 50%; bottom: 160px; transform: translateX(-50%); padding: 8px 16px; font-weight: 700; font-size: 15px; opacity: 0; transition: opacity .25s; }
+  #toast.show { opacity: 1; }
+  #banner { position: absolute; left: 50%; top: 30%; transform: translate(-50%, -50%) scale(.92); font-size: 46px; font-weight: 900; letter-spacing: 1px; color: var(--accent); opacity: 0; transition: opacity .3s, transform .3s; white-space: nowrap; text-align: center; padding: 18px 32px; border-radius: 22px; background: color-mix(in srgb, var(--background) 90%, transparent); border: 2px solid color-mix(in srgb, var(--accent) 55%, transparent); box-shadow: 0 12px 40px rgba(0,0,0,.35); }
+  #banner small { display: block; font-size: 18px; letter-spacing: 0; margin-top: 6px; color: var(--foreground); font-weight: 700; }
+  #banner.show { transform: translate(-50%, -50%) scale(1); }
+  #banner.show { opacity: 1; }
+  @media (max-width: 1100px) { #co { width: 260px; } #side { width: 210px; } .slot { width: 78px; font-size: 11px; } #goal { top: auto; bottom: 200px; max-width: 70vw; } }
+
+  /* ---------- v2: mobile, research, contracts, achievements, cinematic launches ---------- */
+  canvas { touch-action: none; }
+  body { overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+  .screen input { -webkit-user-select: text; user-select: text; }
+  .screen h1 { font-size: clamp(40px, 11vw, 64px); }
+  .screen > div { max-height: 92vh; overflow: auto; }
+  .modes { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin: 14px 0 4px; }
+  .modes .btn { min-width: 150px; min-height: 46px; }
+  .tonly { display: none !important; }
+  body.touch .tonly { display: revert !important; }
+  body.touch .konly { display: none !important; }
+  #ach-list { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 18px; text-align: left; font-size: 13px; margin: 8px auto 0; max-width: 560px; }
+  #ach-list .got b { color: var(--yellow); }
+  #ach-list div { opacity: .5; } #ach-list .got { opacity: 1; }
+  #mod-line:empty { display: none; }
+  #mod-line { font-size: 12px; margin-bottom: 4px; color: var(--yellow); font-weight: 700; }
+
+  #research { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(560px, 94vw); max-height: 78vh; overflow: auto; padding: 18px; display: none; pointer-events: auto; z-index: 12; }
+  #research.show { display: block; }
+  #research h2 { margin: 0; font-size: 22px; color: var(--accent); }
+  .tech { display: grid; grid-template-columns: 22px 1fr auto; gap: 10px; align-items: center; width: 100%; text-align: left; font: inherit; color: var(--foreground); padding: 10px 12px; margin: 6px 0; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--foreground) 16%, transparent); background: color-mix(in srgb, var(--foreground) 6%, transparent); cursor: pointer; }
+  .tech b { display: block; font-size: 15px; }
+  .tech small { opacity: .75; font-size: 13px; }
+  .tech .c { font-weight: 800; color: var(--green); white-space: nowrap; }
+  .tech.owned { border-color: var(--green); background: color-mix(in srgb, var(--green) 14%, transparent); }
+  .tech.locked { opacity: .5; }
+  .tech.locked .c { color: inherit; font-size: 12px; }
+  .tech.poor .c { color: var(--red); }
+
+  #contract { padding: 12px 14px; font-size: 13px; display: none; pointer-events: auto; border: 2px solid var(--cyan); }
+  #contract.show { display: block; }
+  #contract h3 { margin: 0 0 6px; font-size: 12px; letter-spacing: 3px; text-transform: uppercase; color: var(--cyan); }
+  #contract button { margin-top: 8px; width: 100%; font: inherit; font-weight: 800; padding: 8px; border-radius: 10px; border: 0; background: var(--cyan); color: var(--background); cursor: pointer; }
+  #contract button:disabled { opacity: .4; cursor: default; }
+
+  #ach { position: absolute; right: 14px; bottom: 56px; padding: 10px 16px; display: flex; gap: 12px; align-items: center; transform: translateX(130%); transition: transform .35s; border: 2px solid var(--yellow); z-index: 13; }
+  #ach.show { transform: none; }
+  #ach .medal { width: 34px; height: 34px; border-radius: 50%; background: var(--yellow); box-shadow: inset 0 -4px 0 rgba(0,0,0,.22); flex: none; }
+  #ach b { color: var(--yellow); display: block; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; }
+  #ach span { font-weight: 800; font-size: 15px; }
+
+  .lb { position: fixed; left: 0; right: 0; height: 0; background: #000; z-index: 9; transition: height .6s ease; pointer-events: none; }
+  #lb-top { top: 0; } #lb-bot { bottom: 0; }
+  body.cine .lb { height: 9vh; }
+  #co, #side, #bar, #goal, #mob, #joy { transition: opacity .5s; }
+  body.cine #co, body.cine #side, body.cine #bar, body.cine #goal, body.cine #tip, body.cine #mob, body.cine #joy, body.cine #placing { opacity: 0; }
+
+  #joy, #mob { display: none; }
+  body.touch #joy { display: block; position: absolute; left: 16px; bottom: 150px; width: 124px; height: 124px; border-radius: 50%; pointer-events: auto; touch-action: none; background: color-mix(in srgb, var(--background) 55%, transparent); border: 2px solid color-mix(in srgb, var(--foreground) 25%, transparent); }
+  #knob { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%; background: var(--accent); opacity: .9; }
+  body.touch #mob { display: grid; position: absolute; right: 12px; bottom: 150px; grid-template-columns: repeat(3, 60px); gap: 7px; pointer-events: auto; }
+  #mob button { height: 44px; border-radius: 14px; font: inherit; font-size: 11px; font-weight: 800; line-height: 1.1; border: 1px solid color-mix(in srgb, var(--foreground) 18%, transparent); background: color-mix(in srgb, var(--background) 86%, transparent); color: var(--foreground); touch-action: manipulation; }
+  #mob button.go { background: var(--orange); color: var(--background); grid-column: span 3; height: 54px; font-size: 17px; }
+  #mob button.go.ready { animation: hint 1s ease-in-out infinite; }
+  #mob button.wide { grid-column: span 3; height: 36px; }
+  @media (max-width: 760px) {
+    #co { width: calc(55vw - 12px); left: 6px; top: 6px; padding: 9px 10px; font-size: 12px; border-radius: 12px; overflow: hidden; box-sizing: border-box; }
+    #co-name { font-size: 13px; }
+    #cash { font-size: 24px; }
+    .req { grid-template-columns: 50px minmax(0, 1fr) 58px; gap: 4px; margin: 3px 0; font-size: 11px; } .req .n { font-size: 10px; }
+    #m-name { font-size: 14px; } #pad-row, #m-risk { font-size: 11px; } #m-status { font-size: 12px; } #bottleneck { font-size: 11px; }
+    .label { margin-top: 8px; }
+    #side { width: calc(45vw - 12px); right: 6px; top: 6px; gap: 6px; box-sizing: border-box; }
+    #race h3 { font-size: 10px; letter-spacing: 2px; }
+    #stock { display: none; }
+    #race, #contract { padding: 8px 10px; font-size: 11px; }
+    .rv { margin: 4px 0; }
+    #goal { top: auto; bottom: 120px; font-size: 13px; max-width: 92vw; padding: 7px 12px; }
+    body.touch #goal { bottom: 330px; }
+    body.touch #event { top: 300px; bottom: auto; }
+    #bar { left: 0; right: 0; transform: none; bottom: 32px; overflow-x: auto; padding: 6px 8px; justify-content: flex-start; scrollbar-width: none; }
+    .slot { flex: 0 0 72px; width: 72px; font-size: 10px; padding: 6px 4px; }
+    .slot .ic { width: 20px; height: 20px; }
+    #placing { bottom: 118px; font-size: 12px; max-width: 94vw; }
+    body.touch #placing { display: none; }
+    #event { top: auto; bottom: 120px; width: 94vw; }
+    #banner { font-size: 24px; white-space: normal; width: 86vw; padding: 14px 16px; }
+    #banner small { font-size: 13px; }
+    #ticker { height: 28px; font-size: 12px; }
+    #tip { font-size: 11px; }
+    #ach { bottom: 110px; right: 8px; }
+    .screen > div { padding: 20px 16px; margin: 10px; }
+    .screen p { font-size: 15px; }
+    #ach-list { grid-template-columns: 1fr; }
+  }
+</style>
+<!-- three.js 0.180 and its bloom passes, as one global THREE. Game Vibes keeps
+     three.min.js beside the games, since a page opened from a file can load a
+     script next to it but not a module. -->
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/" } }</script>
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2Ij4KICA8cmVjdCB3aWR0aD0iMjU2IiBoZWlnaHQ9IjI1NiIgcng9IjU2IiBmaWxsPSIjZTg2MDNjIi8+CiAgPGNpcmNsZSBjeD0iMTg4IiBjeT0iNzAiIHI9IjMwIiBmaWxsPSIjZmZkOWE4Ii8+CiAgPHBhdGggZD0iTTEyOCAzNCBDMTUwIDU4IDE1OCA5MiAxNTYgMTI4IEwxNTYgMTcwIEwxMDAgMTcwIEwxMDAgMTI4IEM5OCA5MiAxMDYgNTggMTI4IDM0IFoiIGZpbGw9IiNmZmY0ZTYiLz4KICA8cGF0aCBkPSJNMTAwIDEzOCBMNzIgMTc4IEw3MiAxOTYgTDEwMCAxNzYgWiBNMTU2IDEzOCBMMTg0IDE3OCBMMTg0IDE5NiBMMTU2IDE3NiBaIiBmaWxsPSIjMmExYjNkIi8+CiAgPGNpcmNsZSBjeD0iMTI4IiBjeT0iMTA0IiByPSIxNCIgZmlsbD0iIzJhMWIzZCIvPgogIDxwYXRoIGQ9Ik0xMDggMTc0IEwxNDggMTc0IEwxMzggMjIyIEwxMjggMjA2IEwxMTggMjIyIFoiIGZpbGw9IiNmZmQ5YTgiLz4KPC9zdmc+Cg==">
+<link rel="canonical" href="https://rithul-07.github.io/backyard-to-mars/">
+<meta name="theme-color" content="#1a1b26">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://rithul-07.github.io/backyard-to-mars/">
+<meta property="og:title" content="Backyard to Mars">
+<meta property="og:description" content="A tiny 3D rocket tycoon. Build a rocket company in your garage and beat three rivals to Mars. Free, in your browser, on your phone too.">
+<meta property="og:image" content="https://rithul-07.github.io/backyard-to-mars/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Backyard to Mars">
+<meta name="twitter:description" content="A tiny 3D rocket tycoon. Build a rocket company in your garage and beat three rivals to Mars. Free, in your browser, on your phone too.">
+<meta name="twitter:image" content="https://rithul-07.github.io/backyard-to-mars/og.png">
+</head>
+<body>
+<div id="hud">
+  <div id="co" class="panel">
+    <div class="head"><span id="co-name">Backyard Aerospace</span><span id="clock">T+ <span id="score">0:00</span></span></div>
+    <div id="cash">$0</div>
+    <div id="mod-line"></div>
+    <div class="row"><span class="dim">Hype</span><span id="hype-text">0</span></div>
+    <div class="meter"><i id="hype-bar"></i></div>
+    <div class="label">Next launch</div>
+    <div class="row"><span id="m-name"></span><span id="m-pay"></span></div>
+    <div id="m-req"></div>
+    <div id="m-risk"></div>
+    <div id="bottleneck"></div>
+    <div id="m-status"></div>
+    <div id="pad-row"></div>
+  </div>
+  <div id="side">
+    <div id="race" class="panel"><h3>Race to Mars</h3><div id="rivals"></div><div class="dim" style="margin-top:6px">Best time <span id="best">—</span></div></div>
+    <div id="contract" class="panel"><h3>Contract</h3><div id="ct-body"></div><div class="meter" style="margin-top:6px"><i id="ct-timer" style="background:var(--cyan)"></i></div><button id="ct-btn">Deliver <span class="konly">(K)</span></button></div>
+    <div id="stock" class="panel"><h3>Stockpile</h3><div id="stock-rows"></div></div>
+  </div>
+  <div id="goal" class="panel"></div>
+  <div id="event" class="panel"><h2 id="ev-title"></h2><p id="ev-text"></p><div id="ev-opts"></div><div class="timer" id="ev-timer"></div></div>
+  <div id="placing" class="panel"></div>
+  <div id="bar"></div>
+  <div id="tip" class="panel"></div>
+  <div id="pops"></div>
+  <div id="toast" class="panel"></div>
+  <div id="banner"></div>
+  <div id="research" class="panel">
+    <div class="row"><h2>Research</h2><span class="dim konly">1–8 buy · R close</span></div>
+    <p class="dim" style="margin:4px 0 8px">Permanent upgrades for this company.</p>
+    <div id="techs"></div>
+    <button class="btn alt" id="rs-close" style="width:100%;margin:8px 0 0">Close</button>
+  </div>
+  <div id="ach" class="panel"><div class="medal"></div><div><b>Achievement</b><span id="ach-name"></span></div></div>
+  <div id="joy"><div id="knob"></div></div>
+  <div id="mob">
+    <button class="go" id="mob-go" data-key="KeyL">Launch</button>
+    <button data-key="KeyU">Upgrade pad</button><button data-key="KeyT">Test fire</button><button data-key="KeyR">Research</button>
+    <button data-key="KeyC">Mission</button><button data-key="Minus">Zoom out</button><button data-key="Escape">Pause</button>
+  </div>
+  <div id="ticker"><span class="tag">NEWS</span><span id="news"></span></div>
+</div>
+<div class="lb" id="lb-top"></div><div class="lb" id="lb-bot"></div>
+
+<div id="title" class="screen show"><div>
+  <div class="kicker">A tiny rocket tycoon</div>
+  <h1>BACKYARD<br><span>TO MARS</span></h1>
+  <p>Grow a garage rocket company. Beat three rivals to a colony on Mars.</p>
+  <div class="name-row"><div class="dim" style="margin-bottom:6px">Name your company</div><input id="co-input" maxlength="22" spellcheck="false" autocomplete="off"></div>
+  <div class="modes"><button id="play-btn" class="btn">Play</button><button id="daily-btn" class="btn alt">Daily challenge</button></div>
+  <p id="daily-line" class="dim"></p>
+  <p class="konly"><span class="key">WASD</span> walk · <span class="key">1–7</span> build · <span class="key">E</span> upgrade · <span class="key">L</span> launch · <span class="key">R</span> research</p>
+  <p class="tonly">Joystick to walk · tap the bar to build · tap a building twice to upgrade</p>
+  <p id="title-go" class="konly"><span class="key">Space</span> to start</p>
+  <p class="dim"><span id="ach-line"></span><span class="konly"> · <span class="key">?</span> controls and achievements</span></p>
+</div></div>
+
+<div id="paused" class="screen"><div>
+  <h1>PAUSED</h1>
+  <p class="konly">Press <span class="key">Esc</span> to resume</p>
+  <p class="tonly"><button class="btn" id="resume-btn">Resume</button></p>
+  <p class="leave">Press <span class="key">Q</span> to go back to Game Vibes</p>
+  <p class="dim">Your company is saved as you play.</p>
+</div></div>
+
+<div id="over" class="screen"><div>
+  <h1 id="over-title">GAME OVER</h1>
+  <p id="over-detail"></p>
+  <p id="over-best" class="key"></p>
+  <p><a id="share" class="btn" target="_blank" rel="noopener" href="https://x.com/intent/post">Post it on X</a> <button id="copy" class="btn alt">Copy text</button></p>
+  <p id="over-ach" class="dim"></p>
+  <p class="konly">Press <span class="key">Space</span> to start a new company · <span class="key">G</span> daily challenge</p>
+  <p class="tonly"><button class="btn alt" id="again-btn">Play again</button></p>
+</div></div>
+
+<div id="help" class="screen"><div>
+  <h1>CONTROLS</h1>
+  <table>
+    <tr><td class="key">WASD / arrows</td><td>Walk (Shift to run). Standing next to a building doubles its output</td></tr>
+    <tr><td class="key">1 – 7</td><td>Pick a building to place</td></tr>
+    <tr><td class="key">Space / click</td><td>Place it · launch at the pad · upgrade what you stand by</td></tr>
+    <tr><td class="key">X / right-click</td><td>Stop placing</td></tr>
+    <tr><td class="key">E / click</td><td>Upgrade the building you stand by or point at</td></tr>
+    <tr><td class="key">L</td><td>Launch the rocket</td></tr>
+    <tr><td class="key">T</td><td>Test fire: burn 15% of the fuel to halve the risk</td></tr>
+    <tr><td class="key">U</td><td>Upgrade the launch pad (unlocks bigger missions)</td></tr>
+    <tr><td class="key">C</td><td>Switch mission</td></tr>
+    <tr><td class="key">1 / 2</td><td>Answer a news event</td></tr>
+    <tr><td class="key">+ − / wheel</td><td>Zoom</td></tr>
+    <tr><td class="key">R</td><td>Research permanent upgrades</td></tr>
+    <tr><td class="key">K</td><td>Deliver the open contract</td></tr>
+    <tr><td class="key">G</td><td>On the title: today's daily challenge</td></tr>
+    <tr><td class="key">Esc / P</td><td>Pause, resume, back to all games</td></tr>
+    <tr><td class="key">N</td><td>On the title: start a new company</td></tr>
+    <tr><td class="key">M</td><td>Sound on or off</td></tr>
+  </table>
+  <p class="dim" style="margin-top:14px">Buildings next to the right neighbours work faster: Machine Shop by Scrapyards, Refinery by Solar, Avionics by Shops, Habs by Avionics.</p>
+  <h1 style="font-size:28px;margin:16px 0 4px">ACHIEVEMENTS</h1>
+  <div id="ach-list"></div>
+  <p class="dim">Press any key to close</p>
+</div></div>
+
+<script type="module">
+import * as CORE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+const THREE = { ...CORE, EffectComposer, RenderPass, UnrealBloomPass, OutputPass };
+
+// =============================================================================
+// SETTINGS — change these.
+// NAME namespaces saved data. PALETTE is the desktop's theme, which Game Vibes hands the game
+// as it opens; the colours written here only stand in without one, so leave them and take
+// every colour in the game from PALETTE.
+// =============================================================================
+const NAME = 'backyard-to-mars';
+const PALETTE = themed({
+  mode: 'dark',
+  background: '#1a1b26', foreground: '#a9b1d6', accent: '#7aa2f7', muted: '#414868',
+  red: '#f7768e', green: '#9ece6a', yellow: '#e0af68', blue: '#7aa2f7', magenta: '#ad8ee6', cyan: '#449dab', orange: '#eb927b',
+});
+const BEST_IS = 'lower';                  // the time to Mars: lower is better
+const formatScore = value => { const s = Math.max(0, Math.floor(value)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+const KEY_REPEAT = false;
+
+// =============================================================================
+// THE FRAME, PART ONE: what the game builds on. Keep it; change only ACTIONS, the camera,
+// the lights and the fog. The game may use: renderer, scene, camera, sun, fitCamera, saved,
+// FIXED_SEED, random, isHeld, wasPressed, pointer, wasClicked, pick, pickPlane, sound, noise,
+// score, best, state, shake, $. Names starting with _ are the frame's alone.
+// =============================================================================
+
+// omarchy-games-vibes-launch opens the game as index.html#palette=<the current theme as JSON>, and
+// `omarchy agent look page --theme` does the same for another theme. #seed=1 replays the same round.
+function launchParam(name) {
+  return new URLSearchParams(location.hash.slice(1)).get(name);
+}
+
+function themed(fallback) {
+  let current = {};
+  try { current = JSON.parse(launchParam('palette') ?? '{}'); } catch {}
+  const palette = { ...fallback };
+  for (const key of Object.keys(fallback)) {
+    const value = current[key];
+    if (key === 'mode' ? value === 'light' || value === 'dark' : /^#[0-9a-f]{6}$/i.test(value ?? '')) palette[key] = value;
+  }
+  return palette;
+}
+
+for (const [key, value] of Object.entries(PALETTE)) document.documentElement.style.setProperty(`--${key}`, value);
+
+// Saved data. Storage can fail or hold junk; the game must still run.
+const saved = {
+  get(key, fallback) { try { const v = JSON.parse(localStorage.getItem(`omarchy-game:${NAME}:${key}`)); return v ?? fallback; } catch { return fallback; } },
+  set(key, value) { try { localStorage.setItem(`omarchy-game:${NAME}:${key}`, JSON.stringify(value)); } catch {} },
+  remove(key) { try { localStorage.removeItem(`omarchy-game:${NAME}:${key}`); } catch {} },
+};
+
+// Seeded randomness, so #seed=1 plays the same round on every run.
+const FIXED_SEED = launchParam('seed') !== null;
+let _seed = Number(launchParam('seed') ?? Date.now()) >>> 0;
+function random() {
+  _seed = (_seed + 0x6d2b79f5) >>> 0;
+  let t = Math.imul(_seed ^ (_seed >>> 15), _seed | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+
+// Without WebGL nothing can draw, so say so in the window rather than show a title screen that never starts.
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ antialias: true });
+} catch (error) {
+  for (const screen of document.querySelectorAll('.screen, #hud')) screen.remove();
+  document.body.insertAdjacentHTML('beforeend', '<div class="screen show"><div><h1>NO 3D</h1><p>This game needs WebGL, and the browser could not start it on this computer.</p><p class="dim"></p></div></div>');
+  document.querySelector('.screen .dim').textContent = error.message;
+  throw error;
+}
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(PALETTE.background);
+scene.fog = new THREE.Fog(PALETTE.background, 55, 130);
+
+const camera = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 0.1, 400);
+
+// Lit this way, a MeshStandardMaterial shows close to its PALETTE colour in dark and light themes alike.
+const _light = PALETTE.mode === 'light';
+scene.add(new THREE.HemisphereLight('#ffffff', PALETTE.background, _light ? 0.75 : 1.0));
+const sun = new THREE.DirectionalLight('#ffffff', _light ? 1.25 : 1.6);
+sun.position.set(6, 15, 8);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.bias = -0.0005;
+Object.assign(sun.shadow.camera, { left: -24, right: 24, top: 24, bottom: -24, near: 1, far: 80 });
+scene.add(sun);
+scene.add(sun.target);
+
+// Aim the camera down at a width × depth area around target, tilted from the horizontal, and back it
+// off until all four corners of the area are inside the window with a margin. Call it from resized().
+function fitCamera(width, depth, { tilt = 0.9, target = [0, 0, 0], margin = 0.9 } = {}) {
+  const corners = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, z]) => new THREE.Vector3(target[0] + x * width / 2, target[1], target[2] + z * depth / 2));
+  const place = distance => {
+    camera.position.set(target[0], target[1] + distance * Math.sin(tilt), target[2] + distance * Math.cos(tilt));
+    camera.lookAt(...target);
+    camera.updateMatrixWorld();
+  };
+  const fits = () => corners.every(corner => {
+    if (corner.clone().applyMatrix4(camera.matrixWorldInverse).z >= 0) return false;   // behind the camera
+    const p = corner.clone().project(camera);
+    return Math.abs(p.x) <= margin && Math.abs(p.y) <= margin;
+  });
+  let near = 0.5, far = 1000;
+  for (let i = 0; i < 40; i++) {
+    const distance = (near + far) / 2;
+    place(distance);
+    if (fits()) far = distance; else near = distance;
+  }
+  place(far);
+}
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+  if (typeof resized === 'function') resized();
+});
+
+// Keys. isHeld() is what is down now. wasPressed() is what went down since it was last asked: once per
+// frame for the screens, and once per simulation step inside update(), so a press is never lost or doubled.
+const ACTIONS = {
+  left: ['ArrowLeft', 'KeyA'], right: ['ArrowRight', 'KeyD'], up: ['ArrowUp', 'KeyW'], down: ['ArrowDown', 'KeyS'],
+  action: ['Space', 'Enter'], pause: ['Escape', 'KeyP'], leave: ['KeyQ'], mute: ['KeyM'], help: ['Slash'],
+  interact: ['KeyE'], launch: ['KeyL'], pad: ['KeyU'], cycle: ['KeyC'], test: ['KeyT'], cancel: ['KeyX', 'Backspace'],
+  research: ['KeyR'], deliver: ['KeyK'],
+  zoomIn: ['Equal', 'NumpadAdd'], zoomOut: ['Minus', 'NumpadSubtract'], sprint: ['ShiftLeft', 'ShiftRight'],
+  b1: ['Digit1', 'Numpad1'], b2: ['Digit2', 'Numpad2'], b3: ['Digit3', 'Numpad3'], b4: ['Digit4', 'Numpad4'],
+  b5: ['Digit5', 'Numpad5'], b6: ['Digit6', 'Numpad6'], b7: ['Digit7', 'Numpad7'], b8: ['Digit8', 'Numpad8'],
+};
+const _held = new Set(), _pressed = new Set(), _stepPressed = new Set();
+let _inStep = false;
+const isHeld = action => ACTIONS[action].some(code => _held.has(code));
+const wasPressed = action => ACTIONS[action].some(code => (_inStep ? _stepPressed : _pressed).has(code));
+addEventListener('keydown', event => {
+  if (Object.values(ACTIONS).flat().includes(event.code)) event.preventDefault();
+  const moving = ['left', 'right', 'up', 'down'].some(action => ACTIONS[action].includes(event.code));
+  if (!event.repeat || (KEY_REPEAT && moving)) { _pressed.add(event.code); _stepPressed.add(event.code); }
+  _held.add(event.code);
+  _unlockSound();
+});
+addEventListener('keyup', event => _held.delete(event.code));
+addEventListener('blur', () => _held.clear());
+
+// The mouse, for games that want it. pointer.x/y run -1..1 across the window; wasClicked(button) works
+// like wasPressed (0 left, 1 middle, 2 right); pick(objects) is the nearest hit under the pointer, or null.
+const pointer = new THREE.Vector2(), _clicks = new Set(), _stepClicks = new Set(), _raycaster = new THREE.Raycaster();
+const wasClicked = (button = 0) => (_inStep ? _stepClicks : _clicks).has(button);
+renderer.domElement.addEventListener('pointermove', event => pointer.set(event.clientX / innerWidth * 2 - 1, -(event.clientY / innerHeight) * 2 + 1));
+renderer.domElement.addEventListener('pointerdown', event => { _clicks.add(event.button); _stepClicks.add(event.button); _unlockSound(); });
+renderer.domElement.addEventListener('contextmenu', event => event.preventDefault());
+document.addEventListener('mousedown', event => { if (event.target.closest('button')) event.preventDefault(); });  // a clicked button must not keep focus for Space
+function pick(objects) {
+  _raycaster.setFromCamera(pointer, camera);
+  return _raycaster.intersectObjects(objects, true)[0] ?? null;
+}
+function pickPlane(y = 0) {
+  _raycaster.setFromCamera(pointer, camera);
+  return _raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -y), new THREE.Vector3());
+}
+
+// Sound, synthesized so the game stays one file. Browsers allow it only after a key press or click.
+let _audio = null, _muted = saved.get('muted', false);
+function _unlockSound() {
+  try { _audio ??= new AudioContext(); _audio.resume(); } catch {}
+}
+function sound(freq = 440, seconds = 0.1, type = 'square', slideTo = freq, volume = 0.15) {
+  if (_muted || _audio?.state !== 'running') return;
+  const t = _audio.currentTime, osc = _audio.createOscillator(), gain = _audio.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, t);
+  osc.frequency.exponentialRampToValueAtTime(Math.max(1, slideTo), t + seconds);
+  gain.gain.setValueAtTime(volume, t);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + seconds);
+  osc.connect(gain).connect(_audio.destination);
+  osc.start(t);
+  osc.stop(t + seconds);
+}
+// Noise for knocks, thuds, explosions and mechanical clicks: lower `tone` sounds duller.
+function noise(seconds = 0.15, volume = 0.2, tone = 2000) {
+  if (_muted || _audio?.state !== 'running') return;
+  const t = _audio.currentTime, buffer = _audio.createBuffer(1, Math.ceil(_audio.sampleRate * seconds), _audio.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  const source = _audio.createBufferSource(), filter = _audio.createBiquadFilter(), gain = _audio.createGain();
+  source.buffer = buffer;
+  filter.type = 'lowpass';
+  filter.frequency.value = tone;
+  gain.gain.setValueAtTime(volume, t);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + seconds);
+  source.connect(filter).connect(gain).connect(_audio.destination);
+  source.start(t);
+}
+
+const $ = id => document.getElementById(id);
+let state = 'title', score = 0, best = saved.get('best', null), shake = 0;
+let _helpFrom = 'title';
+
+// =============================================================================
+// THE GAME — Backyard to Mars.
+// A supply-chain tycoon: scrapyards dig metal, machine shops turn it into parts, refineries brew
+// fuel, and the pad launches whatever rocket the stockpile can fill. Each mission flown unlocks a
+// bigger one; the sixth is a colony ship to Mars. Three rival companies race you there. The score
+// is the time it took (lower is better). The founder (the player) doubles the output of whatever
+// they stand next to, so walking to the bottleneck is the core move.
+// =============================================================================
+
+// ---------- the map ----------
+const TILE = 2, GRID = 14, HALF = GRID * TILE / 2;           // plot runs -14..14 on x and z
+const PAD = { i: 10, j: 1 };                                 // the pad covers tiles 10–11 × 1–2
+const PAD_X = -HALF + TILE * (PAD.i + 1), PAD_Z = -HALF + TILE * (PAD.j + 1), PAD_TOP = 0.25;
+const HQ = { i: 5, j: 10 };
+
+// ---------- the economy ----------
+// Output of a building grows with level; upgrades are the vertical choice, more buildings the horizontal.
+const MULT = [1, 2, 3.2, 4.6, 6.2, 8, 10, 12.5];
+const MAX_LVL = MULT.length;
+const RES = ['metal', 'parts', 'fuel', 'avionics', 'habs'];
+const RES_NAME = { metal: 'Metal', parts: 'Parts', fuel: 'Fuel', avionics: 'Avionics', habs: 'Habitats' };
+const TYPES = {
+  scrap:    { name: 'Scrapyard',     cost: 15,    out: 'metal',    rate: 1.0,  power: 0, info: 'Digs metal out of old junk · +10% per Scrapyard beside it' },
+  shop:     { name: 'Machine Shop',  cost: 40,    out: 'parts',    rate: 0.5,  power: 1, inp: { metal: 2 }, info: '2 metal → 1 part · +25% per Scrapyard beside it' },
+  fuel:     { name: 'Fuel Refinery', cost: 90,    out: 'fuel',     rate: 1.2,  power: 2, info: 'Brews rocket fuel · +20% per Solar Array beside it' },
+  solar:    { name: 'Solar Array',   cost: 50,    gen: 4,          info: '+4 power · +10% per Solar Array beside it' },
+  avionics: { name: 'Avionics Lab',  cost: 1200,  out: 'avionics', rate: 0.25, power: 4, inp: { parts: 2 }, unlock: 2, info: '2 parts → 1 avionics · lowers launch risk · +25% per Machine Shop beside it' },
+  reactor:  { name: 'Mini Reactor',  cost: 9000,  gen: 30,         unlock: 3, info: '+30 power' },
+  habs:     { name: 'Hab Factory',   cost: 12000, out: 'habs',     rate: 0.12, power: 8, inp: { parts: 4, avionics: 1 }, unlock: 4, info: '4 parts + 1 avionics → 1 habitat · +30% per Avionics Lab beside it' },
+};
+const TYPE_ORDER = ['scrap', 'shop', 'fuel', 'solar', 'avionics', 'reactor', 'habs'];
+const PRODUCE_ORDER = ['scrap', 'fuel', 'shop', 'avionics', 'habs'];   // inputs first, so converters see this step's metal
+const MAKES = { metal: 'scrap', parts: 'shop', fuel: 'fuel', avionics: 'avionics', habs: 'habs' };
+const MISSIONS = [
+  { name: 'Sounding Rocket',      need: { parts: 10, fuel: 10 },                                pay: 120,   height: 3.2 },
+  { name: 'CubeSat',              need: { parts: 40, fuel: 60 },                                pay: 700,   height: 4.6 },
+  { name: 'Comms Satellite',      need: { parts: 160, fuel: 240, avionics: 12 },                pay: 4000,  height: 6.2 },
+  { name: 'Station Module',       need: { parts: 600, fuel: 900, avionics: 60 },                pay: 20000, height: 7.6 },
+  { name: 'Moon Lander',          need: { parts: 1800, fuel: 2800, avionics: 220, habs: 6 },    pay: 90000, height: 9.2 },
+  { name: 'Mars Colony Ship',     need: { parts: 5000, fuel: 8000, avionics: 700, habs: 40 },   pay: 0,     height: 11.5 },
+];
+const PAD_COST = [0, 350, 2500, 14000, 70000, 300000];      // PAD_COST[level] takes the pad from level to level + 1
+const buildCost = type => Math.round(TYPES[type].cost * 1.25 ** countOf(type) * (mod?.build ?? 1));
+const upgradeCost = b => Math.round(TYPES[b.type].cost * 2.4 ** b.lvl);
+const RIVALS = [
+  { name: 'Apogee Dynamics', pace: 1 / 860 },
+  { name: 'Kármán Brothers', pace: 1 / 950 },
+  { name: 'Stellar Noodle Co.', pace: 1 / 1050 },
+];
+const STAGES = ['Sounding Rocket', 'CubeSat', 'Comms Satellite', 'Station Module', 'Moon Lander', 'Mars'];
+
+// Neighbour bonuses: extra output for each listed neighbour on the four sides, up to +75%. The layout puzzle.
+const ADJ = { scrap: { scrap: 0.1 }, shop: { scrap: 0.25 }, fuel: { solar: 0.2 }, solar: { solar: 0.1 }, avionics: { shop: 0.25 }, habs: { avionics: 0.3 } };
+const N4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+const TECHS = [
+  { id: 'smelt',   name: 'Bulk Smelting',     info: 'Scrapyards +50%',                              cost: 300,   unlock: 0 },
+  { id: 'cnc',     name: 'CNC Mills',         info: 'Machine Shops +50%',                           cost: 650,   unlock: 0 },
+  { id: 'cryo',    name: 'Cryo Fuel',         info: 'Fuel Refineries +50%',                         cost: 1400,  unlock: 1 },
+  { id: 'welds',   name: 'Better Welds',      info: 'Launch risk −35%',                             cost: 2800,  unlock: 2 },
+  { id: 'pr',      name: 'PR Team',           info: 'Payouts +20%, hype fades half as fast',        cost: 6000,  unlock: 2 },
+  { id: 'battery', name: 'Grid Batteries',    info: 'All power +30%',                               cost: 12000, unlock: 3 },
+  { id: 'drones',  name: 'Helper Drones',     info: 'Your founder boost reaches nearly twice as far', cost: 22000, unlock: 3 },
+  { id: 'reuse',   name: 'Reusable Boosters', info: 'Successful launches refund 30% of materials',  cost: 60000, unlock: 4 },
+];
+// The daily challenge: everyone gets the same events, rivals, launch rolls and one twist.
+const MODS = [
+  { id: 'wind',  name: 'Windy coast',        info: '+5% launch risk',          risk: 0.05 },
+  { id: 'scrap', name: 'Scrap boom',         info: 'Scrapyards +40%',          scrap: 1.4 },
+  { id: 'cloud', name: 'Cloudy week',        info: 'Solar −30%',               solar: 0.7 },
+  { id: 'uncle', name: 'Rich uncle',         info: 'Start with $600',          cash: 600 },
+  { id: 'news',  name: 'Slow news day',      info: 'Start with 50 hype',       hype: 50 },
+  { id: 'rival', name: 'Rivals on caffeine', info: 'Rivals 10% faster',        rival: 1.1 },
+  { id: 'sale',  name: 'Hardware sale',      info: 'Buildings 20% cheaper',    build: 0.8 },
+];
+const CLIENTS = ['A film studio', 'The county fair', 'A weather startup', 'A very rich dentist', 'The university rocket club', 'A theme park', 'A TV cooking show', 'Kármán Brothers, quietly'];
+const VALUE = { metal: 1, parts: 3, fuel: 1.6, avionics: 18, habs: 90 };
+const ACH = [
+  ['first', 'Liftoff', 'Fly a rocket'],
+  ['test', 'Measure twice', 'Test-fire before a launch'],
+  ['rud', 'Rapid unplanned', 'Lose a rocket'],
+  ['risky', 'Fortune favours', 'Succeed at 25% risk or more'],
+  ['combo', 'Good neighbours', 'Get a +50% neighbour bonus'],
+  ['ten', 'Industrial park', 'Own 20 buildings'],
+  ['max', 'Overclocked', 'Get a building to level 8'],
+  ['contract', 'Middleman', 'Deliver 3 contracts in one run'],
+  ['nerd', 'Lab coat', 'Research 4 techs in one run'],
+  ['moon', 'Moonwalker', 'Fly the Moon Lander'],
+  ['mars', 'Red planet', 'Reach Mars'],
+  ['fast', 'Speedrunner', 'Reach Mars in under 9:00'],
+  ['clean', 'Flawless', 'Reach Mars without losing a rocket'],
+  ['photo', 'Photo finish', 'Win with a rival above 90%'],
+];
+const today0 = new Date();
+const DAILY_ID = today0.getFullYear() * 10000 + (today0.getMonth() + 1) * 100 + today0.getDate();
+const DAILY_NO = Math.max(1, Math.round((new Date(today0.getFullYear(), today0.getMonth(), today0.getDate()) - new Date(2026, 11, 1)) / 864e5) + 1);
+// Separate seeded streams for the things that decide a run, so the daily plays out the same for everyone
+// however they build (random() still drives the looks).
+function rng(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(a ^ (a >>> 15), a | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const DAILY_MOD = MODS[Math.floor(rng(DAILY_ID * 7919)() * MODS.length)];
+
+// ---------- colours, all from PALETTE ----------
+const WHITE = new THREE.Color('#ffffff'), BLACK = new THREE.Color('#000000');
+const DARK = PALETTE.mode === 'dark';
+const pc = key => new THREE.Color(PALETTE[key]);
+const mixc = (a, b, t) => (typeof a === 'string' ? pc(a) : a.clone()).lerp(typeof b === 'string' ? pc(b) : b, t);
+const tint = (c, t) => (typeof c === 'string' ? pc(c) : c.clone()).lerp(t > 0 ? WHITE : BLACK, Math.abs(t));
+const COL = {
+  grass: mixc('green', 'background', DARK ? 0.5 : 0.3),
+  grass2: tint(mixc('green', 'background', DARK ? 0.6 : 0.4), -0.08),
+  dirt: mixc('yellow', 'background', DARK ? 0.55 : 0.4),
+  sand: tint(mixc('yellow', 'background', DARK ? 0.35 : 0.15), 0.12),
+  sea: mixc('blue', 'background', DARK ? 0.3 : 0.15),
+  concrete: tint(mixc('muted', 'foreground', 0.4), DARK ? 0.05 : 0.35),
+  paper: DARK ? tint('foreground', 0.6) : tint('background', 0.55),
+  steel: mixc('muted', 'foreground', 0.5),
+  dark: tint('muted', -0.45),
+};
+const RES_COLOR = { metal: tint(mixc('foreground', 'muted', 0.2), 0.1), parts: pc('orange'), fuel: pc('cyan'), avionics: pc('green'), habs: pc('magenta') };
+const TYPE_COLOR = { scrap: RES_COLOR.metal, shop: pc('orange'), fuel: pc('cyan'), solar: pc('yellow'), avionics: pc('green'), reactor: pc('yellow'), habs: pc('magenta') };
+const css = c => '#' + c.getHexString();
+for (const r of RES) document.documentElement.style.setProperty(`--res-${r}`, css(RES_COLOR[r]));
+
+// ---------- the run's state (everything saved lives here) ----------
+let cash, res, buildings, padLvl, done, missionIdx, hype, rivals, riskMod, testFired, scrubUntil, brownoutUntil;
+let tech = new Set(), contract = null, contractTimer = 60, delivered = 0, mode = 'free', pendingMode = null, mod = null, runDaily = DAILY_ID;
+let runSeed = 1, evRng, rivalRng, launchRng, contractRng;
+let researchOpen = false, pendingTech = null, pendingDeliver = false, tapTarget = null, lastPointerType = 'mouse', runAch = [];
+const achieved = new Set(saved.get('ach', []));
+const joy = { x: 0, y: 0, id: null };
+function seedRun(seed) {
+  runSeed = seed >>> 0;
+  evRng = rng(runSeed ^ 0x9e3779b9); rivalRng = rng(runSeed ^ 0x85ebca6b); launchRng = rng(runSeed ^ 0xc2b2ae35); contractRng = rng(runSeed ^ 0x27d4eb2f);
+}
+seedRun(1);
+let eventTimer, newsTimer, rivalNewsTimer, launches, fails, coName, launch, padReadyAt, winAt, winTime, saveTimer;
+let occ = [];
+let powerSupply = 0, powerDemand = 0, powerRatio = 1;
+const netRate = {}, grossRate = {};
+let placing = null, pendingSelect = null, pendingChoice = null, ghostTile = null, inputMode = 'keys';
+let event = null, lastEventKey = null;
+const playerPos = new THREE.Vector3(), facing = new THREE.Vector3(0, 0, -1);
+let playerMoving = 0, zoom = 1.15, zoomTarget = 1.15, freshNext = false, unlockedSeen = 0;
+const fx = [];                     // effects queued by update() for draw(): rules happen in update, looks in draw
+
+// ---------- three.js objects ----------
+let composer = null, bloom = null;
+let player, playerLegs = [], world, padGroup, padTower, padArm, rocket = null, rocketTier = -1, hqGroup, signTex, signCanvas;
+let ghost, ghostMark, ghostBox, boostRings = [], fire, smoke, bits, launchLight, seaTex, clouds = [], gulls = [];
+let PIP_GEO, PIP_MAT, stars, shock, debris = [], hemi, hemiBase, sunBase, bgDay, bgNight, dayLight = 1;
+const DOT = makeDot();
+
+function makeDot() {
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d'), grd = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  grd.addColorStop(0, 'rgba(255,255,255,1)'); grd.addColorStop(0.45, 'rgba(255,255,255,.75)'); grd.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = grd; g.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(c);
+}
+
+const _mats = new Map();
+function mat(color, opts = {}) {
+  const c = typeof color === 'string' ? pc(color) : color;
+  const key = c.getHexString() + JSON.stringify(opts);
+  if (!_mats.has(key)) _mats.set(key, new THREE.MeshStandardMaterial({ color: c, roughness: 0.8, metalness: 0.05, ...opts }));
+  return _mats.get(key);
+}
+function mesh(geo, material, x = 0, y = 0, z = 0, parent = null) {
+  const m = new THREE.Mesh(geo, material);
+  m.position.set(x, y, z);
+  m.castShadow = m.receiveShadow = true;
+  parent?.add(m);
+  return m;
+}
+const box = (w, h, d, c, x, y, z, p) => mesh(new THREE.BoxGeometry(w, h, d), mat(c), x, y + h / 2, z, p);
+const cyl = (rt, rb, h, c, x, y, z, p, seg = 16) => mesh(new THREE.CylinderGeometry(rt, rb, h, seg), mat(c), x, y + h / 2, z, p);
+const dome = (r, c, x, y, z, p) => mesh(new THREE.SphereGeometry(r, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), mat(c), x, y, z, p);
+
+// A floating bundle of particles drawn as soft dots: fire and sparks add light, smoke fades to the sky.
+class Pool {
+  constructor(n, size, additive, opacity = 1, gain = 1) {
+    Object.assign(this, { gain, n, i: 0, pos: new Float32Array(n * 3), col: new Float32Array(n * 3), base: new Float32Array(n * 3), vel: new Float32Array(n * 3), life: new Float32Array(n), max: new Float32Array(n).fill(1), additive });
+    for (let k = 0; k < n; k++) this.pos[k * 3 + 1] = -999;
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage));
+    geo.setAttribute('color', new THREE.BufferAttribute(this.col, 3).setUsage(THREE.DynamicDrawUsage));
+    this.points = new THREE.Points(geo, new THREE.PointsMaterial({ size, map: DOT, vertexColors: true, transparent: true, opacity, depthWrite: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending }));
+    this.points.frustumCulled = false;
+    this.fadeTo = pc('background');
+    scene.add(this.points);
+  }
+  spawn(x, y, z, vx, vy, vz, color, life) {
+    const k = this.i; this.i = (this.i + 1) % this.n;
+    this.pos.set([x, y, z], k * 3); this.vel.set([vx, vy, vz], k * 3);
+    const g = this.gain;
+    this.base.set([color.r * g, color.g * g, color.b * g], k * 3); this.col.set([color.r * g, color.g * g, color.b * g], k * 3);
+    this.life[k] = this.max[k] = life;
+  }
+  tick(dt, gravity = 0, drag = 0) {
+    const { pos, vel, col, base, life, max } = this, fade = this.fadeTo, keep = Math.max(0, 1 - drag * dt);
+    for (let k = 0; k < this.n; k++) {
+      if (life[k] <= 0) continue;
+      life[k] -= dt;
+      const o = k * 3;
+      if (life[k] <= 0) { pos[o + 1] = -999; continue; }
+      vel[o + 1] += gravity * dt;
+      vel[o] *= keep; vel[o + 1] *= keep; vel[o + 2] *= keep;
+      pos[o] += vel[o] * dt; pos[o + 1] += vel[o + 1] * dt; pos[o + 2] += vel[o + 2] * dt;
+      if (pos[o + 1] < 0.05 && vel[o + 1] < 0) { pos[o + 1] = 0.05; vel[o + 1] *= -0.3; }
+      const f = life[k] / max[k];
+      if (this.additive) { col[o] = base[o] * f; col[o + 1] = base[o + 1] * f; col[o + 2] = base[o + 2] * f; }
+      else { const g = 1 - f * f; col[o] = base[o] + (fade.r - base[o]) * g; col[o + 1] = base[o + 1] + (fade.g - base[o + 1]) * g; col[o + 2] = base[o + 2] + (fade.b - base[o + 2]) * g; }
+    }
+    this.points.geometry.attributes.position.needsUpdate = true;
+    this.points.geometry.attributes.color.needsUpdate = true;
+  }
+  clear() { this.life.fill(0); for (let k = 0; k < this.n; k++) this.pos[k * 3 + 1] = -999; }
+}
+
+// ---------- canvas textures ----------
+function canvasTex(w, h, paint) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  paint(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  return t;
+}
+function plotTexture() {
+  return canvasTex(1024, 1024, (g, w) => {
+    g.fillStyle = css(COL.dirt); g.fillRect(0, 0, w, w);
+    for (let k = 0; k < 2600; k++) {        // speckles so the light catches the ground
+      g.fillStyle = css(tint(COL.dirt, (random() - 0.5) * 0.25)); g.globalAlpha = 0.5;
+      const s = 2 + random() * 5; g.fillRect(random() * w, random() * w, s, s);
+    }
+    g.globalAlpha = 0.22; g.strokeStyle = css(tint(COL.dirt, DARK ? 0.35 : -0.3)); g.lineWidth = 3;
+    const cell = w / GRID;
+    for (let k = 1; k < GRID; k++) { g.beginPath(); g.moveTo(k * cell, 0); g.lineTo(k * cell, w); g.moveTo(0, k * cell); g.lineTo(w, k * cell); g.stroke(); }
+    g.globalAlpha = 1;
+  });
+}
+function panelTexture() {
+  return canvasTex(128, 64, (g, w, h) => {
+    g.fillStyle = css(tint(mixc('blue', 'background', 0.3), -0.35)); g.fillRect(0, 0, w, h);
+    g.strokeStyle = css(tint('blue', 0.2)); g.lineWidth = 2;
+    for (let x = 0; x <= w; x += 16) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); }
+    for (let y = 0; y <= h; y += 16) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
+    g.fillStyle = 'rgba(255,255,255,.18)'; g.beginPath(); g.moveTo(0, 0); g.lineTo(50, 0); g.lineTo(20, h); g.lineTo(0, h); g.fill();
+  });
+}
+function seaTexture() {
+  const t = canvasTex(256, 256, (g, w) => {
+    g.fillStyle = css(COL.sea); g.fillRect(0, 0, w, w);
+    g.strokeStyle = css(tint(COL.sea, 0.25)); g.lineWidth = 3; g.globalAlpha = 0.6;
+    for (let k = 0; k < 26; k++) {
+      const x = random() * w, y = random() * w;
+      g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 10, y - 6, x + 22, y); g.stroke();
+    }
+  });
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(16, 6);
+  return t;
+}
+function signTexture(lines, bg, fg) {
+  return canvasTex(512, 160, (g, w, h) => {
+    g.fillStyle = bg; g.beginPath(); g.roundRect(4, 4, w - 8, h - 8, 26); g.fill();
+    g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = `800 ${lines.length > 1 ? 50 : 60}px ui-rounded, Nunito, system-ui, sans-serif`;
+    lines.forEach((line, k) => g.fillText(line, w / 2, h / 2 + (k - (lines.length - 1) / 2) * 58, w - 40));
+  });
+}
+function drawSign() {
+  const g = signCanvas.getContext('2d'), w = signCanvas.width, h = signCanvas.height;
+  g.clearRect(0, 0, w, h);
+  g.fillStyle = css(COL.paper); g.beginPath(); g.roundRect(4, 4, w - 8, h - 8, 26); g.fill();
+  g.fillStyle = PALETTE.accent; g.beginPath(); g.roundRect(4, 4, w - 8, 34, [26, 26, 0, 0]); g.fill();
+  g.fillStyle = css(tint('muted', -0.6)); g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = '800 54px ui-rounded, Nunito, system-ui, sans-serif';
+  g.fillText(coName, w / 2, 98, w - 40);
+  signTex.needsUpdate = true;
+}
+
+// ---------- models ----------
+const MAKERS = {
+  scrap(g) {
+    box(1.8, 0.08, 1.8, tint(COL.dirt, -0.18), 0, 0, 0, g);
+    const junk = ['red', 'orange', 'muted', 'foreground', 'yellow', 'blue'];
+    for (let k = 0; k < 11; k++) {
+      const s = 0.2 + random() * 0.3;
+      const m = box(s * 1.3, s * 0.6, s, tint(mixc(junk[k % junk.length], 'muted', 0.5), -0.1), -0.25 + random() * 0.85, 0.06 + (k > 6 ? 0.2 : 0), -0.45 + random() * 0.95, g);
+      m.rotation.set(random() * 0.6, random() * 3, random() * 0.6);
+    }
+    const crane = new THREE.Group(); crane.position.set(-0.62, 0.08, -0.6); g.add(crane);
+    cyl(0.07, 0.1, 1.7, 'yellow', 0, 0, 0, crane, 8);
+    const arm = new THREE.Group(); arm.position.y = 1.72; crane.add(arm);
+    box(1.4, 0.09, 0.09, 'yellow', 0.6, -0.05, 0, arm);
+    box(0.3, 0.2, 0.2, COL.dark, -0.15, -0.1, 0, arm);
+    cyl(0.012, 0.012, 0.6, COL.dark, 1.15, -0.65, 0, arm, 4);
+    cyl(0.16, 0.16, 0.08, COL.dark, 1.15, -0.73, 0, arm, 12);
+    g.userData.spin = arm;
+  },
+  shop(g) {
+    const wall = mixc('blue', DARK ? 'foreground' : 'background', 0.45);
+    box(1.7, 0.85, 1.4, wall, 0, 0, 0, g);
+    const saw = new THREE.Shape(), w = 1.7 / 3;
+    saw.moveTo(-0.85, 0);
+    for (let k = 0; k < 3; k++) { saw.lineTo(-0.85 + k * w, 0.42); saw.lineTo(-0.85 + (k + 1) * w, 0); }
+    saw.lineTo(-0.85, 0);
+    const roofGeo = new THREE.ExtrudeGeometry(saw, { depth: 1.4, bevelEnabled: false }); roofGeo.translate(0, 0, -0.7);
+    mesh(roofGeo, mat(tint('muted', DARK ? 0.15 : -0.05)), 0, 0.85, 0, g);
+    for (let k = 0; k < 3; k++) box(0.03, 0.34, 1.3, tint('yellow', 0.3), -0.85 + k * w + 0.02, 0.87, 0, g).material = mat(tint('yellow', 0.3), { emissive: pc('yellow'), emissiveIntensity: 0.3 });
+    box(0.62, 0.58, 0.03, COL.dark, 0.35, 0, 0.71, g);
+    for (let k = 0; k < 4; k++) box(0.6, 0.02, 0.035, COL.steel, 0.35, 0.1 + k * 0.13, 0.715, g);
+    box(0.4, 0.22, 0.03, tint('cyan', 0.2), -0.45, 0.4, 0.71, g);
+    cyl(0.08, 0.1, 0.75, 'muted', -0.6, 0.85, -0.45, g, 10);
+    g.userData.smoke = [-0.6, 1.65, -0.45];
+  },
+  fuel(g) {
+    box(1.8, 0.06, 1.8, COL.concrete, 0, 0, 0, g);
+    const tank = mixc('cyan', DARK ? 'foreground' : 'background', 0.45);
+    for (const [x, z] of [[-0.5, -0.45], [0.1, -0.5]]) {
+      cyl(0.3, 0.3, 1.3, tank, x, 0.06, z, g, 18);
+      dome(0.3, tank, x, 1.36, z, g);
+      cyl(0.315, 0.315, 0.1, 'cyan', x, 0.7, z, g, 18);
+    }
+    mesh(new THREE.SphereGeometry(0.4, 20, 14), mat(tint(tank, 0.15)), -0.25, 0.75, 0.45, g);
+    for (const [dx, dz] of [[-0.25, -0.2], [0.25, -0.2], [0, 0.28]]) cyl(0.03, 0.03, 0.45, COL.steel, -0.25 + dx, 0.06, 0.45 + dz, g, 6);
+    box(0.9, 0.07, 0.07, COL.steel, -0.2, 0.35, -0.05, g);
+    box(0.07, 0.07, 0.6, COL.steel, 0.35, 0.35, 0.15, g);
+    cyl(0.05, 0.07, 1.9, COL.steel, 0.62, 0.06, 0.55, g, 8);
+    const flame = mesh(new THREE.ConeGeometry(0.1, 0.38, 8), new THREE.MeshBasicMaterial({ color: pc('orange') }), 0.62, 2.15, 0.55, g);
+    flame.castShadow = false;
+    g.userData.flame = flame;
+  },
+  solar(g) {
+    const panel = new THREE.MeshStandardMaterial({ map: panelTexture(), roughness: 0.35, metalness: 0.3 });
+    const frame = mat(COL.steel);
+    for (const z of [-0.45, 0.45]) {
+      for (const x of [-0.6, 0.6]) cyl(0.03, 0.03, 0.5, COL.steel, x, 0, z, g, 6);
+      const p = mesh(new THREE.BoxGeometry(1.65, 0.05, 0.78), [frame, frame, panel, frame, frame, frame], 0, 0.55, z, g);
+      p.rotation.x = 0.42;
+    }
+    box(0.25, 0.3, 0.2, COL.concrete, 0.75, 0, 0.85, g);
+  },
+  avionics(g) {
+    box(1.5, 0.78, 1.4, COL.paper, 0, 0, 0, g);
+    box(1.52, 0.1, 1.42, 'green', 0, 0.5, 0, g);
+    for (let k = 0; k < 3; k++) box(0.28, 0.2, 0.03, tint('cyan', 0.2), -0.45 + k * 0.45, 0.22, 0.71, g);
+    dome(0.42, tint(COL.paper, 0.1), 0.3, 0.78, -0.2, g);
+    const dish = mesh(new THREE.LatheGeometry([0, 0.1, 0.2, 0.28, 0.32].map((r, k) => new THREE.Vector2(r, k * k * 0.018)), 18), mat(COL.paper, { side: THREE.DoubleSide }), -0.45, 1.05, 0.3, g);
+    dish.rotation.set(-0.7, 0.4, 0);
+    cyl(0.03, 0.03, 0.3, COL.steel, -0.45, 0.78, 0.3, g, 6);
+    cyl(0.02, 0.02, 0.85, COL.steel, -0.52, 0.78, -0.45, g, 6);
+    const blink = mesh(new THREE.SphereGeometry(0.06, 8, 6), new THREE.MeshBasicMaterial({ color: pc('red') }), -0.52, 1.66, -0.45, g);
+    g.userData.blink = blink;
+  },
+  reactor(g) {
+    box(1.8, 0.06, 1.8, COL.concrete, 0, 0, 0, g);
+    const pts = [];
+    for (let k = 0; k <= 12; k++) { const t = k / 12; pts.push(new THREE.Vector2(0.4 + 0.35 * (t - 0.62) ** 2 / 0.384, t * 1.9)); }
+    mesh(new THREE.LatheGeometry(pts, 28), mat(tint(COL.concrete, 0.15), { side: THREE.DoubleSide }), -0.25, 0.06, -0.2, g);
+    box(0.75, 0.55, 0.6, mixc('yellow', 'muted', 0.35), 0.5, 0.06, 0.5, g);
+    for (let k = 0; k < 4; k++) box(0.12, 0.08, 0.61, k % 2 ? COL.dark : pc('yellow'), 0.24 + k * 0.17, 0.5, 0.5, g);
+    g.userData.steam = [-0.25, 2.0, -0.2];
+  },
+  habs(g) {
+    box(1.8, 0.06, 1.8, COL.concrete, 0, 0, 0, g);
+    const skin = mixc('magenta', DARK ? 'foreground' : 'background', 0.5);
+    const q = mesh(new THREE.CylinderGeometry(0.68, 0.68, 1.5, 22, 1, false, 0, Math.PI), mat(skin, { side: THREE.DoubleSide }), 0, 0.06, -0.2, g);
+    q.rotation.z = Math.PI / 2;
+    for (let k = 0; k < 5; k++) { const r = mesh(new THREE.TorusGeometry(0.69, 0.03, 6, 18, Math.PI), mat(COL.steel), -0.72 + k * 0.36, 0.06, -0.2, g); r.rotation.y = Math.PI / 2; }
+    for (const s of [-1, 1]) { const cap = mesh(new THREE.CircleGeometry(0.68, 22, 0, Math.PI), mat(tint(skin, -0.1), { side: THREE.DoubleSide }), s * 0.75, 0.06, -0.2, g); cap.rotation.y = Math.PI / 2; }
+    dome(0.3, tint('magenta', 0.25), 0.45, 0.06, 0.6, g);
+    dome(0.22, tint('magenta', 0.1), -0.25, 0.06, 0.65, g);
+  },
+};
+
+function makeBuilding(type) {
+  const g = new THREE.Group();
+  MAKERS[type](g);
+  return g;
+}
+
+function makeHQ() {
+  const g = new THREE.Group();
+  const wall = mixc('red', DARK ? 'muted' : 'background', 0.45);
+  box(1.8, 1.0, 1.5, wall, 0, 0, 0, g);
+  const roof = new THREE.Shape(); roof.moveTo(-1.0, 0); roof.lineTo(0, 0.62); roof.lineTo(1.0, 0); roof.lineTo(-1.0, 0);
+  const rg = new THREE.ExtrudeGeometry(roof, { depth: 1.7, bevelEnabled: false }); rg.translate(0, 0, -0.85);
+  mesh(rg, mat(tint('muted', DARK ? 0.05 : -0.2)), 0, 1.0, 0, g);
+  box(1.05, 0.75, 0.03, COL.paper, -0.25, 0, 0.76, g);
+  for (let k = 0; k < 4; k++) box(1.0, 0.015, 0.04, COL.steel, -0.25, 0.15 + k * 0.17, 0.77, g);
+  box(0.3, 0.3, 0.03, tint('yellow', 0.4), 0.58, 0.45, 0.76, g).material = mat(tint('yellow', 0.4), { emissive: pc('yellow'), emissiveIntensity: 0.5 });
+  // the sign out front carries the company's name, the thing people screenshot
+  signCanvas = document.createElement('canvas'); signCanvas.width = 512; signCanvas.height = 160;
+  signTex = new THREE.CanvasTexture(signCanvas); signTex.colorSpace = THREE.SRGBColorSpace; signTex.anisotropy = 4;
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 0.6), new THREE.MeshBasicMaterial({ map: signTex, transparent: true }));
+  sign.position.set(0, 0.95, 1.3); g.add(sign);
+  for (const x of [-0.75, 0.75]) cyl(0.03, 0.03, 0.95, COL.dark, x, 0, 1.28, g, 6);
+  cyl(0.03, 0.03, 0.55, COL.dark, 0.95, 0, 0.95, g, 6);
+  box(0.22, 0.16, 0.3, 'red', 0.95, 0.55, 0.95, g);
+  return g;
+}
+
+function makePad() {
+  const g = new THREE.Group();
+  box(3.9, PAD_TOP, 3.9, COL.concrete, 0, 0, 0, g);
+  box(3.92, 0.04, 0.16, 'yellow', 0, PAD_TOP - 0.03, 1.88, g);
+  box(3.92, 0.04, 0.16, 'yellow', 0, PAD_TOP - 0.03, -1.88, g);
+  box(0.8, 0.02, 3.9, COL.dark, 0, PAD_TOP, 0, g);
+  const ring = mesh(new THREE.RingGeometry(0.9, 1.05, 32), mat('yellow'), 0, PAD_TOP + 0.015, 0, g);
+  ring.rotation.x = -Math.PI / 2;
+  // the service tower: a lattice of thin legs and cross bars
+  padTower = new THREE.Group(); padTower.position.set(-1.35, PAD_TOP, -1.2); g.add(padTower);
+  const red = mixc('red', 'muted', 0.25);
+  for (const [x, z] of [[-0.25, -0.25], [0.25, -0.25], [-0.25, 0.25], [0.25, 0.25]]) cyl(0.04, 0.04, 13, red, x, 0, z, padTower, 6);
+  for (let y = 0.8; y < 13; y += 0.9) { box(0.56, 0.05, 0.05, red, 0, y, 0.25, padTower); box(0.56, 0.05, 0.05, red, 0, y, -0.25, padTower); box(0.05, 0.05, 0.56, red, 0.25, y, 0, padTower); box(0.05, 0.05, 0.56, red, -0.25, y, 0, padTower); }
+  const beacon = mesh(new THREE.SphereGeometry(0.1, 8, 6), new THREE.MeshBasicMaterial({ color: pc('red') }), 0, 13.1, 0, padTower);
+  padTower.userData.beacon = beacon;
+  padArm = new THREE.Group(); padTower.add(padArm);
+  box(1.25, 0.12, 0.14, COL.steel, 0.65, -0.06, 0, padArm);
+  // floodlights
+  for (const [x, z] of [[1.7, 1.7], [1.7, -1.7]]) { cyl(0.04, 0.04, 2.2, COL.steel, x, PAD_TOP, z, g, 6); box(0.3, 0.2, 0.08, COL.paper, x, PAD_TOP + 2.2, z, g).material = mat(COL.paper, { emissive: pc('yellow'), emissiveIntensity: 0.6 }); }
+  return g;
+}
+
+// The rocket on the pad assembles from the bottom up as the stockpile fills.
+function makeRocket(tier) {
+  const M = MISSIONS[tier], H = M.height, r = 0.24 + 0.07 * tier;
+  const g = new THREE.Group(), parts = [];
+  const bodyH = H * 0.74, N = 8, sh = bodyH / N, bellH = 0.32;
+  const shiny = tier === 5;
+  const bodyMat = shiny ? mat(tint(COL.steel, 0.35), { metalness: 0.75, roughness: 0.25 }) : mat(COL.paper, { roughness: 0.5 });
+  const bandMat = mat(tier % 2 ? pc('orange') : pc('accent'), { roughness: 0.5 });
+  const darkMat = mat(COL.dark, { roughness: 0.45, metalness: 0.3 });
+  parts.push([mesh(new THREE.CylinderGeometry(r * 0.42, r * 0.85, bellH, 14), darkMat, 0, bellH / 2, 0, g)]);
+  const segGeo = new THREE.CylinderGeometry(r, r, sh, 22);
+  for (let k = 0; k < N; k++) {
+    const m = mesh(segGeo, k === 2 || k === 6 ? bandMat : k === 4 && !shiny ? darkMat : bodyMat, 0, bellH + sh * (k + 0.5), 0, g);
+    parts.push([m]);
+  }
+  const fin = new THREE.Shape(); fin.moveTo(0, 0); fin.lineTo(r * 1.1, -0.15); fin.lineTo(r * 1.1, 0.25); fin.lineTo(0, sh * 1.8); fin.lineTo(0, 0);
+  const finGeo = new THREE.ExtrudeGeometry(fin, { depth: 0.05, bevelEnabled: false }); finGeo.translate(0, 0, -0.025);
+  for (let k = 0; k < 4; k++) {
+    const holder = new THREE.Group(); holder.rotation.y = k * Math.PI / 2 + Math.PI / 4; g.add(holder);
+    const f = mesh(finGeo, bandMat, r * 0.9, bellH, 0, holder);
+    parts[1].push(f);
+  }
+  const boosters = tier >= 4 ? 4 : tier >= 3 ? 2 : 0;
+  const bR = r * 0.45, bH = bodyH * 0.55;
+  for (let k = 0; k < boosters; k++) {
+    const a = k * Math.PI * 2 / boosters, bx = Math.cos(a) * (r + bR), bz = Math.sin(a) * (r + bR);
+    const b1 = mesh(new THREE.CylinderGeometry(bR, bR, bH, 14), bodyMat, bx, bellH + bH / 2, bz, g);
+    const b2 = mesh(new THREE.ConeGeometry(bR, bR * 2.4, 14), bandMat, bx, bellH + bH + bR * 1.2, bz, g);
+    const b3 = mesh(new THREE.CylinderGeometry(bR * 0.5, bR * 0.8, bellH * 0.8, 10), darkMat, bx, bellH * 0.4, bz, g);
+    parts[Math.min(4, parts.length - 1)].push(b1, b2, b3);
+  }
+  const noseH = H - bodyH - bellH;
+  const ogive = [];
+  for (let k = 0; k <= 12; k++) { const t = k / 12; ogive.push(new THREE.Vector2(Math.max(0.001, r * Math.cos(t * Math.PI / 2) ** 0.7), t * noseH)); }
+  const nose = mesh(new THREE.LatheGeometry(ogive, 22), tier >= 2 ? bandMat : bodyMat, 0, bellH + bodyH, 0, g);
+  parts.push([nose]);
+  if (tier === 5) {   // windows on the colony ship
+    for (let k = 0; k < 5; k++) { const w = mesh(new THREE.SphereGeometry(r * 0.13, 8, 6), new THREE.MeshBasicMaterial({ color: pc('yellow') }), Math.cos(k * 1.2) * r * 0.98, bellH + bodyH * 0.85, Math.sin(k * 1.2) * r * 0.98, g); parts[parts.length - 1].push(w); }
+  }
+  g.userData = { parts, height: H, radius: r };
+  return g;
+}
+
+function makePlayer() {
+  const g = new THREE.Group();
+  const suit = mat(pc('accent'), { roughness: 0.6 });
+  const skin = mat(mixc('orange', 'yellow', 0.5).lerp(WHITE, 0.35), { roughness: 0.7 });
+  const body = mesh(new THREE.CapsuleGeometry(0.3, 0.42, 6, 14), suit, 0, 0.72, 0, g);
+  body.scale.set(1, 1, 0.85);
+  mesh(new THREE.SphereGeometry(0.27, 18, 14), skin, 0, 1.3, 0, g);
+  const hat = mesh(new THREE.SphereGeometry(0.29, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), mat(pc('yellow'), { roughness: 0.4 }), 0, 1.36, 0, g);
+  hat.scale.y = 0.85;
+  mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.04, 18), mat(pc('yellow')), 0, 1.37, 0.05, g);
+  for (const x of [-0.1, 0.1]) mesh(new THREE.SphereGeometry(0.04, 8, 6), mat(COL.dark), x, 1.3, 0.24, g);
+  box(0.36, 0.42, 0.18, tint('muted', DARK ? 0.2 : 0), 0, 0.55, -0.3, g);       // a little jetpack, for flavour
+  for (const x of [-0.12, 0.12]) cyl(0.06, 0.08, 0.12, COL.dark, x, 0.43, -0.3, g, 8);
+  for (const x of [-0.13, 0.13]) {
+    const leg = new THREE.Group(); leg.position.set(x, 0.38, 0); g.add(leg);
+    mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.36, 8), mat(COL.dark), 0, -0.18, 0, leg);
+    playerLegs.push(leg);
+  }
+  const ring = mesh(new THREE.RingGeometry(0.5, 0.62, 32), new THREE.MeshBasicMaterial({ color: pc('accent'), transparent: true, opacity: 0.8 }), 0, 0.03, 0, g);
+  ring.rotation.x = -Math.PI / 2; ring.castShadow = false;
+  return g;
+}
+
+// ---------- world building, once ----------
+function build() {
+  // ground: grass everywhere south of the beach, the plot of dirt, sand, then the sea to the north
+  const grass = mesh(new THREE.PlaneGeometry(260, 160), mat(COL.grass), 0, -0.02, 80 - HALF - 4);
+  grass.rotation.x = -Math.PI / 2; scene.add(grass);
+  const plot = mesh(new THREE.PlaneGeometry(GRID * TILE, GRID * TILE), new THREE.MeshStandardMaterial({ map: plotTexture(), roughness: 0.95 }), 0, 0.005, 0);
+  plot.rotation.x = -Math.PI / 2; scene.add(plot);
+  const sand = mesh(new THREE.PlaneGeometry(260, 7), mat(COL.sand), 0, -0.01, -HALF - 4.5);
+  sand.rotation.x = -Math.PI / 2; scene.add(sand);
+  seaTex = seaTexture();
+  const sea = mesh(new THREE.PlaneGeometry(260, 120), new THREE.MeshStandardMaterial({ map: seaTex, roughness: 0.35, metalness: 0.1 }), 0, -0.12, -HALF - 8 - 60);
+  sea.rotation.x = -Math.PI / 2; sea.castShadow = false; scene.add(sea);
+  const foam = mesh(new THREE.PlaneGeometry(260, 0.6), new THREE.MeshBasicMaterial({ color: tint(COL.sea, 0.5), transparent: true, opacity: 0.7 }), 0, -0.05, -HALF - 8.1);
+  foam.rotation.x = -Math.PI / 2; foam.castShadow = false; scene.add(foam);
+  foam.name = 'foam';
+
+  // a fence around the plot, with a gate by the garage
+  const postGeo = new THREE.BoxGeometry(0.12, 0.6, 0.12), postMat = mat(tint(COL.dirt, DARK ? 0.25 : -0.35));
+  const posts = new THREE.InstancedMesh(postGeo, postMat, 4 * GRID * 2 + 4);
+  let n = 0; const m4 = new THREE.Matrix4();
+  for (let k = 0; k <= GRID * 2; k++) {
+    const t = -HALF + k;
+    for (const [x, z] of [[t, -HALF], [t, HALF], [-HALF, t], [HALF, t]]) {
+      if (z === HALF && Math.abs(x - (-HALF + TILE * (HQ.i + 0.5))) < 1.6) continue;
+      m4.makeTranslation(x, 0.3, z); posts.setMatrixAt(n++, m4);
+    }
+  }
+  posts.count = n; posts.castShadow = true; scene.add(posts);
+  for (const [w, d, x, z] of [[GRID * TILE, 0.06, 0, -HALF], [0.06, GRID * TILE, -HALF, 0], [0.06, GRID * TILE, HALF, 0]]) box(w, 0.06, d, postMat.color, x, 0.42, z, scene);
+  const gateX = -HALF + TILE * (HQ.i + 0.5);
+  box(gateX - 1.6 + HALF, 0.06, 0.06, postMat.color, (-HALF + gateX - 1.6) / 2, 0.42, HALF, scene);
+  box(HALF - gateX - 1.6, 0.06, 0.06, postMat.color, (HALF + gateX + 1.6) / 2, 0.42, HALF, scene);
+
+  // trees, bushes and rocks outside the plot
+  const trunkGeo = new THREE.CylinderGeometry(0.1, 0.14, 0.8, 6), crownGeo = new THREE.ConeGeometry(0.75, 1.8, 7), bushGeo = new THREE.IcosahedronGeometry(0.55, 0), rockGeo = new THREE.DodecahedronGeometry(0.45, 0);
+  const trunks = new THREE.InstancedMesh(trunkGeo, mat(tint(mixc('orange', 'muted', 0.5), -0.3)), 90);
+  const crowns = new THREE.InstancedMesh(crownGeo, mat(tint(COL.grass, DARK ? 0.05 : -0.25)), 90);
+  const bushes = new THREE.InstancedMesh(bushGeo, mat(tint(COL.grass, DARK ? 0.12 : -0.15)), 70);
+  const rocks = new THREE.InstancedMesh(rockGeo, mat(COL.steel), 40);
+  const q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), yAxis = new THREE.Vector3(0, 1, 0);
+  const spot = () => {
+    for (;;) {
+      const x = (random() - 0.5) * 120, z = -HALF - 1 + random() * 70;
+      if (Math.abs(x) < HALF + 2 && z < HALF + 2) continue;           // not in the plot
+      if (z > HALF + 4 && z < HALF + 9) continue;                     // not on the road
+      return [x, z];
+    }
+  };
+  for (let k = 0; k < 90; k++) {
+    const [x, z] = spot(), sc = 0.8 + random() * 0.8;
+    q.setFromAxisAngle(yAxis, random() * 6); s.set(sc, sc, sc);
+    trunks.setMatrixAt(k, m4.compose(p.set(x, 0.4 * sc, z), q, s));
+    crowns.setMatrixAt(k, m4.compose(p.set(x, (0.8 + 0.9) * sc, z), q, s));
+  }
+  for (let k = 0; k < 70; k++) { const [x, z] = spot(), sc = 0.5 + random() * 0.8; q.setFromAxisAngle(yAxis, random() * 6); s.set(sc, sc * 0.8, sc); bushes.setMatrixAt(k, m4.compose(p.set(x, 0.25 * sc, z), q, s)); }
+  for (let k = 0; k < 40; k++) { const [x, z] = spot(), sc = 0.4 + random() * 1.0; q.setFromAxisAngle(yAxis, random() * 6); s.set(sc, sc * 0.6, sc); rocks.setMatrixAt(k, m4.compose(p.set(x, 0.12 * sc, z), q, s)); }
+  for (const im of [trunks, crowns, bushes, rocks]) { im.castShadow = true; im.receiveShadow = true; scene.add(im); }
+
+  // the road and the neighbours, who have opinions
+  const road = mesh(new THREE.PlaneGeometry(260, 4), mat(tint('muted', DARK ? -0.1 : 0.2)), 0, -0.01, HALF + 6.5);
+  road.rotation.x = -Math.PI / 2; scene.add(road);
+  for (let k = -12; k <= 12; k++) { const d = mesh(new THREE.PlaneGeometry(1.2, 0.15), mat(tint('yellow', 0.2)), k * 3, 0, HALF + 6.5); d.rotation.x = -Math.PI / 2; scene.add(d); }
+  const houseColors = ['blue', 'green', 'yellow', 'magenta', 'cyan'];
+  [-22, -12, 12, 22, -32, 32].forEach((x, k) => {
+    const h = new THREE.Group(); h.position.set(x, 0, HALF + 12); h.rotation.y = Math.PI; scene.add(h);
+    box(2.4, 1.3, 2, mixc(houseColors[k % 5], DARK ? 'muted' : 'background', 0.5), 0, 0, 0, h);
+    const rf = new THREE.Shape(); rf.moveTo(-1.35, 0); rf.lineTo(0, 0.9); rf.lineTo(1.35, 0); rf.lineTo(-1.35, 0);
+    const rg = new THREE.ExtrudeGeometry(rf, { depth: 2.2, bevelEnabled: false }); rg.translate(0, 0, -1.1);
+    mesh(rg, mat(tint('muted', DARK ? 0 : -0.25)), 0, 1.3, 0, h);
+    box(0.4, 0.7, 0.03, COL.dark, 0.5, 0, 1.01, h);
+    box(0.45, 0.35, 0.03, tint('yellow', 0.3), -0.6, 0.6, 1.01, h).material = mat(tint('yellow', 0.3), { emissive: pc('yellow'), emissiveIntensity: 0.4 });
+  });
+  const protest = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.7), new THREE.MeshBasicMaterial({ map: signTexture(['PLEASE, NO MORE', 'ROCKETS'], css(COL.paper), PALETTE.red), transparent: true }));
+  protest.position.set(-12, 1.2, HALF + 9.6); scene.add(protest);
+  cyl(0.04, 0.04, 0.9, COL.dark, -12, 0, HALF + 9.62, scene, 6);
+
+  // clouds and gulls, for life
+  const cloudMat = new THREE.MeshStandardMaterial({ color: DARK ? tint('foreground', 0.4) : WHITE, roughness: 1, transparent: true, opacity: DARK ? 0.35 : 0.85 });
+  for (let k = 0; k < 9; k++) {
+    const c = new THREE.Group();
+    for (let j = 0; j < 4; j++) { const b = new THREE.Mesh(new THREE.SphereGeometry(1 + random() * 1.2, 10, 8), cloudMat); b.position.set(j * 1.4 - 2, random() * 0.6, random() * 1.2); b.scale.y = 0.55; c.add(b); }
+    c.position.set((random() - 0.5) * 120, 16 + random() * 8, -40 + random() * 70);
+    c.userData.speed = 0.4 + random() * 0.6;
+    clouds.push(c); scene.add(c);
+  }
+  const gullMat = new THREE.MeshBasicMaterial({ color: DARK ? tint('foreground', 0.5) : tint('muted', -0.3), side: THREE.DoubleSide });
+  for (let k = 0; k < 6; k++) {
+    const gl = new THREE.Group();
+    for (const sgn of [-1, 1]) { const w = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.12), gullMat); w.position.x = sgn * 0.24; w.rotation.z = sgn * 0.3; gl.add(w); }
+    gl.userData = { a: random() * 6, r: 6 + random() * 10, h: 5 + random() * 4, cx: (random() - 0.5) * 30, speed: 0.25 + random() * 0.25 };
+    gulls.push(gl); scene.add(gl);
+  }
+
+  // the HQ, the pad, the player
+  hqGroup = makeHQ();
+  const hq = tileCenter(HQ.i, HQ.j); hqGroup.position.set(hq.x, 0, hq.z); scene.add(hqGroup);
+  padGroup = makePad(); padGroup.position.set(PAD_X, 0, PAD_Z); scene.add(padGroup);
+  hqGroup.userData.kind = 'hq'; padGroup.userData.kind = 'pad';
+  player = makePlayer(); player.scale.setScalar(1.25); scene.add(player);
+  world = new THREE.Group(); scene.add(world);
+
+  // the placement ghost and the founder's boost rings
+  ghost = new THREE.Group(); scene.add(ghost);
+  ghostMark = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.9), new THREE.MeshBasicMaterial({ color: pc('green'), transparent: true, opacity: 0.35, depthWrite: false }));
+  ghostMark.rotation.x = -Math.PI / 2; ghostMark.position.y = 0.03; ghost.add(ghostMark);
+  ghostBox = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1.8, 1.2, 1.8)), new THREE.LineBasicMaterial({ color: pc('green') }));
+  ghostBox.position.y = 0.6; ghost.add(ghostBox);
+  ghost.visible = false;
+  for (let k = 0; k < 6; k++) {
+    const r = new THREE.Mesh(new THREE.RingGeometry(1.2, 1.38, 40), new THREE.MeshBasicMaterial({ color: pc('accent'), transparent: true, opacity: 0.7, depthWrite: false }));
+    r.rotation.x = -Math.PI / 2; r.visible = false; scene.add(r); boostRings.push(r);
+  }
+
+  PIP_GEO = new THREE.BoxGeometry(0.13, 0.13, 0.06);
+  PIP_MAT = new THREE.MeshStandardMaterial({ color: pc('yellow'), emissive: pc('yellow'), emissiveIntensity: 0.6 });
+
+  // night sky, explosion shell and debris
+  const sp = [];
+  for (let k = 0; k < 600; k++) { const v = new THREE.Vector3().randomDirection(); v.y = Math.abs(v.y) * 0.85 + 0.12; v.normalize().multiplyScalar(170); sp.push(v.x, v.y, v.z); }
+  const starGeo = new THREE.BufferGeometry(); starGeo.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3));
+  stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: WHITE, size: 2, sizeAttenuation: false, transparent: true, opacity: 0, fog: false, depthWrite: false }));
+  stars.frustumCulled = false; scene.add(stars);
+  shock = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), new THREE.MeshBasicMaterial({ color: pc('yellow'), transparent: true, opacity: 0, depthWrite: false, blending: DARK ? THREE.AdditiveBlending : THREE.NormalBlending }));
+  shock.visible = false; shock.userData.t = 9; scene.add(shock);
+  for (let k = 0; k < 18; k++) { const d = mesh(new THREE.BoxGeometry(0.4, 0.14, 0.28), mat(k % 3 ? COL.paper : COL.dark), 0, -50, 0, scene); d.userData = { v: new THREE.Vector3(), s: new THREE.Vector3(), life: 0 }; debris.push(d); }
+  hemi = scene.children.find(o => o.isHemisphereLight);
+  hemiBase = hemi.intensity; sunBase = sun.intensity;
+  bgDay = pc('background');
+  bgNight = tint(mixc('background', 'blue', 0.18), DARK ? -0.6 : -0.45);
+
+  fire = new Pool(1600, 0.55, DARK);
+  smoke = new Pool(1100, 2.2, DARK, DARK ? 1 : 0.7, DARK ? 0.13 : 1);   // additive in the dark, so it fades out instead of turning to soot
+  bits = new Pool(700, 0.28, false);
+  launchLight = new THREE.PointLight(pc('orange'), 0, 40, 1.2);
+  scene.add(launchLight);
+
+  if (DARK) {      // bloom makes flames, windows and screens glow in a dark theme
+    composer = new THREE.EffectComposer(renderer);
+    composer.addPass(new THREE.RenderPass(scene, camera));
+    bloom = new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.55, 0.45, 0.82);
+    composer.addPass(bloom);
+    composer.addPass(new THREE.OutputPass());
+  }
+
+  buildHotbar();
+  const input = $('co-input');
+  input.value = saved.get('coName', 'Backyard Aerospace');
+  input.addEventListener('keydown', e => {
+    e.stopPropagation();                  // typing a name must not walk, build or start the game
+    if (e.key === 'Enter') { input.blur(); if (state === 'title') startRound(); }
+  });
+  input.addEventListener('input', () => { coName = input.value.trim() || 'Backyard Aerospace'; drawSign(); });
+  renderer.domElement.addEventListener('pointermove', () => { inputMode = 'mouse'; });
+  renderer.domElement.addEventListener('pointerdown', e => {          // a tap has no hover before it: aim where it lands
+    pointer.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+    inputMode = 'mouse'; lastPointerType = e.pointerType;
+    if (e.pointerType === 'touch') document.body.classList.add('touch');
+  });
+  if (matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch');
+  addEventListener('touchstart', () => document.body.classList.add('touch'), { once: true, passive: true });
+  $('play-btn').addEventListener('click', () => tapKey('Space'));
+  $('daily-btn').addEventListener('click', () => { if (state !== 'title' && state !== 'over' && state !== 'won') return; saved.remove('state'); freshNext = true; pendingMode = 'daily'; tapKey('Space'); });
+  $('resume-btn').addEventListener('click', () => tapKey('Escape'));
+  $('again-btn').addEventListener('click', () => tapKey('Space'));
+  $('rs-close').addEventListener('click', () => { if (researchOpen) toggleResearch(); });
+  $('techs').addEventListener('click', e => { const b = e.target.closest('.tech'); if (b) pendingTech = +b.dataset.k; });
+  $('ct-btn').addEventListener('click', () => { pendingDeliver = true; });
+  for (const b of document.querySelectorAll('#mob button')) b.addEventListener('click', () => tapKey(b.dataset.key));
+  const pad = $('joy'), knob = $('knob');
+  const moveJoy = e => {
+    const r = pad.getBoundingClientRect();
+    let dx = (e.clientX - r.left - r.width / 2) / (r.width / 2), dy = (e.clientY - r.top - r.height / 2) / (r.height / 2);
+    const l = Math.hypot(dx, dy); if (l > 1) { dx /= l; dy /= l; }
+    joy.x = dx; joy.y = dy; knob.style.transform = `translate(${dx * 36}px, ${dy * 36}px)`;
+  };
+  pad.addEventListener('pointerdown', e => { joy.id = e.pointerId; pad.setPointerCapture(e.pointerId); moveJoy(e); tapKey('F24'); });
+  pad.addEventListener('pointermove', e => { if (e.pointerId === joy.id) moveJoy(e); });
+  for (const ev of ['pointerup', 'pointercancel']) pad.addEventListener(ev, e => { if (e.pointerId === joy.id) { joy.id = null; joy.x = joy.y = 0; knob.style.transform = ''; } });
+  renderer.domElement.addEventListener('wheel', e => { zoomTarget = THREE.MathUtils.clamp(zoomTarget * (e.deltaY > 0 ? 1.1 : 0.9), 0.55, 1.8); }, { passive: true });
+  $('copy').addEventListener('click', () => {
+    const done = text => { $('copy').textContent = text; setTimeout(() => { $('copy').textContent = 'Copy text'; }, 1500); };
+    try { navigator.clipboard.writeText(shareText()).then(() => done('Copied!'), () => done('Copy blocked')); } catch { done('Copy blocked'); }
+  });
+}
+
+// Touch buttons press the same keys a keyboard would, so the frame's pause, start and sound unlock all apply.
+function tapKey(code) {
+  dispatchEvent(new KeyboardEvent('keydown', { code }));
+  setTimeout(() => dispatchEvent(new KeyboardEvent('keyup', { code })), 80);
+}
+
+function buildHotbar() {
+  const bar = $('bar');
+  TYPE_ORDER.forEach((type, k) => {
+    const b = document.createElement('button');
+    b.className = 'slot panel'; b.dataset.type = type;
+    b.innerHTML = `<span class="k">${k + 1}</span><div class="ic" style="background:${css(TYPE_COLOR[type])}"></div><div>${TYPES[type].name}</div><div class="c"></div>`;
+    b.addEventListener('click', () => { pendingSelect = type; });
+    bar.append(b);
+  });
+  const r = document.createElement('button');
+  r.className = 'slot panel';
+  r.innerHTML = `<span class="k">R</span><div class="ic" style="background:${PALETTE.accent};border-radius:50%"></div><div>Research</div><div class="c" style="color:inherit">upgrades</div>`;
+  r.addEventListener('click', () => { if (state === 'playing') toggleResearch(); });
+  bar.append(r);
+}
+
+function resized() {
+  composer?.setSize(innerWidth, innerHeight);
+  bloom?.setSize(innerWidth, innerHeight);
+}
+
+// ---------- grid helpers ----------
+function tileCenter(i, j) { return { x: -HALF + TILE * (i + 0.5), z: -HALF + TILE * (j + 0.5) }; }
+function tileAt(x, z) {
+  const i = Math.floor((x + HALF) / TILE), j = Math.floor((z + HALF) / TILE);
+  return i < 0 || j < 0 || i >= GRID || j >= GRID ? null : { i, j };
+}
+const occAt = (i, j) => occ[j * GRID + i];
+function countOf(type) { let n = 0; for (const b of buildings) if (b.type === type) n++; return n; }
+const unlocked = type => done >= (TYPES[type].unlock ?? 0);
+function money(n) {
+  n = Math.floor(n);
+  if (n < 10000) return '$' + n.toLocaleString();
+  for (const [u, v] of [['B', 1e9], ['M', 1e6], ['k', 1e3]]) if (n >= v) return '$' + (n / v).toFixed(n / v < 100 ? 1 : 0) + u;
+  return '$' + n;
+}
+function amount(n) {
+  if (n < 100) return (Math.floor(n * 10) / 10).toString();
+  if (n < 10000) return Math.floor(n).toLocaleString();
+  return (n / 1000).toFixed(1) + 'k';
+}
+
+// ---------- starting, saving and loading a run ----------
+function clearWorld() {
+  for (const b of buildings ?? []) world.remove(b.group);
+  if (rocket) { padGroup.remove(rocket); rocket = null; rocketTier = -1; }
+  fire.clear(); smoke.clear(); bits.clear();
+  fx.length = 0;
+  for (const el of document.querySelectorAll('.pop')) el.remove();
+  occ = new Array(GRID * GRID).fill(null);
+  for (let i = PAD.i; i < PAD.i + 2; i++) for (let j = PAD.j; j < PAD.j + 2; j++) occ[j * GRID + i] = 'pad';
+  occ[HQ.j * GRID + HQ.i] = 'hq';
+}
+
+function reset() {
+  clearWorld();
+  buildings = [];
+  const s = !FIXED_SEED && !freshNext ? saved.get('state', null) : null;
+  freshNext = false;
+  newGame();
+  if (s?.v === 1) { try { loadState(s); } catch { clearWorld(); buildings = []; newGame(); } }
+  for (const r of RES) { netRate[r] = 0; grossRate[r] = 0; }
+  missionIdx = Math.min(missionIdx, maxMission());
+  refreshRocket();
+  drawSign();
+  placing = null; event = null; pendingChoice = null; pendingSelect = null;
+  $('event').classList.remove('show');
+  $('play-btn').textContent = s?.v === 1 ? (s.mode === 'daily' ? 'Continue daily' : 'Continue') : 'Play';
+  const dailyBest = saved.get(`daily-${DAILY_ID}`, null);
+  $('daily-btn').textContent = `Daily #${DAILY_NO}`;
+  $('daily-line').textContent = `Today's twist: ${DAILY_MOD.name} (${DAILY_MOD.info})${dailyBest !== null ? ` · your best ${formatScore(dailyBest)}` : ''}`;
+  $('ach-line').textContent = `Achievements ${achieved.size}/${ACH.length}`;
+  setHtml('ach-list', ACH.map(([id, name, info]) => `<div class="${achieved.has(id) ? 'got' : ''}"><b>${name}</b> · ${info}</div>`).join(''));
+  $('research').classList.remove('show');
+  $('title-go').innerHTML = s?.v === 1
+    ? `<span class="key">Space</span> continue ${s.coName ? '<b>' + escapeHtml(s.coName) + '</b>' : ''} (T+ ${formatScore(s.time ?? 0)}) · <span class="key">N</span> new company`
+    : '<span class="key">Space</span> to start';
+  const hq = tileCenter(HQ.i, HQ.j);
+  playerPos.set(hq.x + 1.6, 0, hq.z + 1.6);
+  showNews(pickHeadline());
+}
+
+function newGame() {
+  cash = 200; res = Object.fromEntries(RES.map(r => [r, 0]));
+  padLvl = 1; done = 0; missionIdx = 0; hype = 10; riskMod = 0; testFired = false;
+  scrubUntil = 0; brownoutUntil = 0; launch = null; padReadyAt = 0; winAt = 0; winTime = 0;
+  eventTimer = 80; newsTimer = 8; rivalNewsTimer = 40; launches = 0; fails = 0; saveTimer = 3; unlockedSeen = 0;
+  rivals = RIVALS.map(r => ({ ...r, p: 0 }));
+  coName = ($('co-input')?.value || '').trim() || saved.get('coName', 'Backyard Aerospace');
+  score = 0;
+  mode = pendingMode ?? 'free'; pendingMode = null; runDaily = DAILY_ID;
+  seedRun(mode === 'daily' ? DAILY_ID : FIXED_SEED ? Number(launchParam('seed')) || 1 : Math.floor(Math.random() * 1e9));
+  mod = mode === 'daily' ? DAILY_MOD : null;
+  tech = new Set(); contract = null; contractTimer = 60; delivered = 0; runAch = []; researchOpen = false;
+  if (mod?.cash) cash = mod.cash;
+  if (mod?.hype) hype = mod.hype;
+}
+
+function snapshot() {
+  return {
+    v: 1, cash, res, padLvl, done, missionIdx, hype, riskMod, testFired, scrubUntil, brownoutUntil, eventTimer, newsTimer, rivalNewsTimer,
+    launches, fails, coName, time: score, rivals: rivals.map(r => r.p), unlockedSeen,
+    mode, seed: runSeed, modId: mod?.id ?? null, daily: runDaily, tech: [...tech], delivered,
+    buildings: buildings.map(b => [b.type, b.i, b.j, b.lvl]),
+  };
+}
+
+function loadState(s) {
+  cash = +s.cash || 0; Object.assign(res, s.res);
+  ({ padLvl, done, missionIdx, hype, riskMod, testFired, scrubUntil, brownoutUntil, eventTimer, newsTimer, rivalNewsTimer, launches, fails } = s);
+  coName = s.coName || coName; score = s.time ?? 0; unlockedSeen = s.unlockedSeen ?? 0;
+  rivals.forEach((r, k) => { r.p = s.rivals?.[k] ?? 0; });
+  mode = s.mode ?? 'free'; runDaily = s.daily ?? DAILY_ID; seedRun(s.seed ?? 1);
+  mod = MODS.find(m => m.id === s.modId) ?? null;
+  tech = new Set(s.tech ?? []); delivered = s.delivered ?? 0;
+  for (const [type, i, j, lvl] of s.buildings ?? []) if (TYPES[type]) addBuilding(type, i, j, lvl);
+  $('co-input').value = coName;
+}
+
+function save() {
+  if (FIXED_SEED || state !== 'playing') return;
+  saved.set('state', snapshot());
+}
+
+const escapeHtml = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
+function screenInput(code) {
+  if ((code === 'KeyN' || code === 'KeyG') && (state === 'title' || state === 'over' || state === 'won')) {
+    saved.remove('state');
+    freshNext = true;
+    if (code === 'KeyG') pendingMode = 'daily';
+    startRound();
+    return true;
+  }
+  return false;
+}
+
+// ---------- building and upgrading ----------
+function addBuilding(type, i, j, lvl = 1) {
+  const g = makeBuilding(type), c = tileCenter(i, j);
+  g.position.set(c.x, 0, c.z);
+  g.scale.setScalar(0.92 + 0.04 * lvl);
+  const b = { type, i, j, lvl, group: g, act: 0, starved: false, boosted: false, puff: 0, pop: 0, drop: 0, adj: 0 };
+  g.userData.b = b;
+  const pips = new THREE.Group();              // level pips along the front edge
+  for (let k = 0; k < MAX_LVL; k++) { const p = new THREE.Mesh(PIP_GEO, PIP_MAT); p.position.set(-0.7 + k * 0.2, 0.12, 0.93); pips.add(p); }
+  g.add(pips); b.pips = pips; setPips(b);
+  world.add(g);
+  buildings.push(b);
+  occ[j * GRID + i] = b;
+  recomputeAdj();
+  return b;
+}
+
+function setPips(b) { b.pips.children.forEach((p, k) => { p.visible = k < b.lvl; }); }
+
+function adjBonus(type, i, j) {
+  const table = ADJ[type];
+  if (!table) return 0;
+  let bonus = 0;
+  for (const [di, dj] of N4) {
+    const a = i + di, c = j + dj;
+    if (a < 0 || c < 0 || a >= GRID || c >= GRID) continue;
+    const other = occAt(a, c);
+    if (other?.type && table[other.type]) bonus += table[other.type];
+  }
+  return Math.min(bonus, 0.75);
+}
+function recomputeAdj() {
+  for (const b of buildings) b.adj = adjBonus(b.type, b.i, b.j);
+  if (buildings.some(b => b.adj >= 0.5)) award('combo');
+}
+
+// Everything that scales a building's output: level, the founder standing by, neighbours, research, the daily twist.
+function outMult(b) {
+  let m = MULT[b.lvl - 1] * (b.boosted ? 2 : 1) * (1 + (b.adj || 0));
+  if (b.type === 'scrap') m *= (tech.has('smelt') ? 1.5 : 1) * (mod?.scrap ?? 1);
+  if (b.type === 'shop' && tech.has('cnc')) m *= 1.5;
+  if (b.type === 'fuel' && tech.has('cryo')) m *= 1.5;
+  if (b.type === 'solar') m *= mod?.solar ?? 1;
+  return m;
+}
+
+function award(id) {
+  if (achieved.has(id)) return;
+  achieved.add(id); runAch.push(id);
+  if (!FIXED_SEED) saved.set('ach', [...achieved]);
+  fx.push({ k: 'ach', id });
+}
+
+// ---------- research and contracts ----------
+function toggleResearch() {
+  researchOpen = !researchOpen;
+  if (researchOpen) placing = null;
+  $('research').classList.toggle('show', researchOpen);
+  renderResearch();
+}
+function renderResearch() {
+  setHtml('techs', TECHS.map((t, k) => {
+    const own = tech.has(t.id), lock = done < t.unlock, poor = !own && !lock && cash < t.cost;
+    const right = own ? 'Done' : lock ? `after ${MISSIONS[t.unlock - 1].name}` : money(t.cost);
+    return `<button class="tech${own ? ' owned' : ''}${lock ? ' locked' : ''}${poor ? ' poor' : ''}" data-k="${k}"><span class="key">${k + 1}</span><span><b>${t.name}</b><small>${t.info}</small></span><span class="c">${right}</span></button>`;
+  }).join(''));
+}
+function buyTech(k) {
+  const t = TECHS[k];
+  if (!t) return;
+  if (tech.has(t.id)) { toast(`${t.name} is already researched`); return; }
+  if (done < t.unlock) { toast(`${t.name} unlocks after the ${MISSIONS[t.unlock - 1].name}`); return; }
+  if (cash < t.cost) { toast(`${t.name} needs ${money(t.cost)}`); sound(200, 0.12, 'square', 150, 0.06); return; }
+  cash -= t.cost; tech.add(t.id);
+  fx.push({ k: 'banner', text: t.name, sub: t.info });
+  fx.push({ k: 'research' });
+  if (tech.size >= 4) award('nerd');
+  renderResearch();
+}
+function newContract() {
+  const pool = ['metal', 'parts', 'fuel'];
+  if (done >= 2) pool.push('avionics');
+  if (done >= 4) pool.push('habs');
+  const r = pool[Math.floor(contractRng() * pool.length)];
+  const floor = { metal: 30, parts: 12, fuel: 20, avionics: 4, habs: 2 }[r] * scale();
+  const amt = Math.ceil(Math.max(grossRate[r] * 45, floor) * (0.8 + contractRng() * 0.5));
+  contract = { r, amt, pay: Math.round(amt * VALUE[r] * (2.2 + contractRng())), left: 90, max: 90, client: CLIENTS[Math.floor(contractRng() * CLIENTS.length)] };
+  fx.push({ k: 'contract' });
+}
+function deliver() {
+  if (!contract) return;
+  if (res[contract.r] < contract.amt) { toast(`Need ${amount(contract.amt)} ${RES_NAME[contract.r].toLowerCase()} for the contract`); return; }
+  res[contract.r] -= contract.amt; cash += contract.pay; delivered++;
+  fx.push({ k: 'text', text: '+' + money(contract.pay), x: playerPos.x, y: 2.6, z: playerPos.z, color: PALETTE.green, big: true });
+  fx.push({ k: 'orbit', pay: contract.pay, first: false });
+  contract = null; contractTimer = 40 + contractRng() * 30;
+  if (delivered >= 3) award('contract');
+}
+
+function tryPlace(type, tile) {
+  if (!tile || occAt(tile.i, tile.j)) { toast('That spot is taken'); sound(200, 0.12, 'square', 150, 0.06); return; }
+  const c = tileCenter(tile.i, tile.j);
+  if (Math.abs(playerPos.x - c.x) < 1.25 && Math.abs(playerPos.z - c.z) < 1.25) { toast('You are standing there'); return; }
+  const cost = buildCost(type);
+  if (cash < cost) { toast(`${TYPES[type].name} needs ${money(cost)}`); sound(200, 0.12, 'square', 150, 0.06); return; }
+  cash -= cost;
+  const b = addBuilding(type, tile.i, tile.j);
+  b.drop = 1;
+  if (buildings.length >= 20) award('ten');
+  if (b.adj > 0) fx.push({ k: 'text', text: `+${Math.round(b.adj * 100)}% neighbours`, x: c.x, y: 2.6, z: c.z, color: PALETTE.accent });
+  fx.push({ k: 'place', x: c.x, z: c.z, color: TYPE_COLOR[type] });
+  fx.push({ k: 'text', text: '-' + money(cost), x: c.x, y: 1.6, z: c.z, color: PALETTE.red });
+  if (cash < buildCost(type)) placing = null;
+}
+
+function tryUpgrade(b) {
+  if (b.lvl >= MAX_LVL) { toast(`${TYPES[b.type].name} is at max level`); return; }
+  const cost = upgradeCost(b);
+  if (cash < cost) { toast(`Upgrade needs ${money(cost)}`); sound(200, 0.12, 'square', 150, 0.06); return; }
+  cash -= cost; b.lvl++; b.pop = 1; setPips(b);
+  if (b.lvl >= MAX_LVL) award('max');
+  b.group.scale.setScalar(0.92 + 0.04 * b.lvl);
+  const c = tileCenter(b.i, b.j);
+  fx.push({ k: 'upgrade', x: c.x, z: c.z, color: TYPE_COLOR[b.type], lvl: b.lvl });
+  fx.push({ k: 'text', text: `Lv ${b.lvl}`, x: c.x, y: 2, z: c.z, color: PALETTE.yellow });
+}
+
+function tryUpgradePad() {
+  if (padLvl >= 6) { toast('The pad is fully upgraded'); return; }
+  if (done < padLvl) { toast(`Fly a ${MISSIONS[padLvl - 1].name} first`); sound(200, 0.12, 'square', 150, 0.06); return; }
+  const cost = PAD_COST[padLvl];
+  if (cash < cost) { toast(`Pad upgrade needs ${money(cost)}`); sound(200, 0.12, 'square', 150, 0.06); return; }
+  cash -= cost; padLvl++;
+  missionIdx = maxMission();
+  refreshRocket();
+  fx.push({ k: 'upgrade', x: PAD_X, z: PAD_Z, color: pc('accent'), lvl: padLvl });
+  fx.push({ k: 'banner', text: `${MISSIONS[padLvl - 1].name} unlocked`, sub: 'The pad can take a bigger rocket' });
+}
+
+function selectType(type) {
+  if (!unlocked(type)) { toast(`${TYPES[type].name} unlocks after the ${MISSIONS[TYPES[type].unlock - 1].name}`); return; }
+  if (placing === type) { placing = null; return; }
+  placing = type;
+  sound(600, 0.05, 'triangle', 700, 0.06);
+}
+
+// ---------- missions and launching ----------
+const maxMission = () => Math.min(done, padLvl - 1, 5);
+const need = () => MISSIONS[missionIdx].need;
+function readiness() {
+  const n = need(); let s = 0, k = 0;
+  for (const r in n) { s += Math.min(1, res[r] / n[r]); k++; }
+  return s / k;
+}
+const payout = i => Math.round(MISSIONS[i].pay * (1 + hype / 100) * (done === i ? 1.5 : 1) * (tech.has('pr') ? 1.2 : 1));
+const stocked = () => Object.entries(need()).every(([r, v]) => res[r] >= v);
+function risk() {
+  let labs = 0; for (const b of buildings) if (b.type === 'avionics') labs += b.lvl;
+  let r = Math.max(0.02, 0.03 + 0.03 * missionIdx - 0.006 * labs) * (tech.has('welds') ? 0.65 : 1) + riskMod + (mod?.risk ?? 0);
+  if (testFired) r *= 0.5;
+  return THREE.MathUtils.clamp(r, 0.01, 0.9);
+}
+
+function refreshRocket() {
+  if (launch) return;                 // the flying rocket stays until its flight ends
+  if (rocket && rocketTier === missionIdx) return;
+  if (rocket) padGroup.remove(rocket);
+  rocket = makeRocket(missionIdx); rocketTier = missionIdx;
+  rocket.position.y = PAD_TOP;
+  padGroup.add(rocket);
+  padArm.position.y = rocket.userData.height * 0.7 - PAD_TOP;
+  padArm.rotation.y = 0;
+  padTower.scale.y = Math.max(0.35, (rocket.userData.height + 1.2) / 13);
+  padArm.scale.y = 1 / padTower.scale.y;
+}
+
+function tryLaunch() {
+  if (launch) return;
+  if (scrubUntil > score) { toast(`Stand-down: ${Math.ceil(scrubUntil - score)} s left`); return; }
+  if (padReadyAt > score) { toast('The pad is being hosed down'); return; }
+  if (!stocked()) {
+    const short = Object.entries(need()).filter(([r, v]) => res[r] < v).map(([r, v]) => `${amount(v - res[r])} ${RES_NAME[r].toLowerCase()}`);
+    toast(`Not ready: needs ${short.join(', ')}`); sound(200, 0.12, 'square', 150, 0.06); return;
+  }
+  const failChance = risk();
+  for (const [r, v] of Object.entries(need())) res[r] -= v;
+  launchBoomAt = null;
+  launch = { t: 0, risk: failChance, tier: missionIdx, fail: launchRng() < failChance, failAt: 4.6 + launchRng() * 2.2, beeps: 0, lifted: false, boomed: false, paid: false };
+  riskMod = 0; testFired = false;
+  fx.push({ k: 'text', text: `${Math.round(failChance * 100)}% risk`, x: PAD_X, y: 3, z: PAD_Z, color: PALETTE.yellow });
+}
+
+function tryTestFire() {
+  if (launch) return;
+  if (testFired) { toast('Already test-fired: risk is halved'); return; }
+  const n = need();
+  const cost = Math.ceil(n.fuel * 0.15);
+  if (res.fuel < n.fuel + cost) { toast(`Test fire needs ${amount(cost)} fuel on top of the launch fuel`); return; }
+  res.fuel -= cost; testFired = true;
+  award('test');
+  fx.push({ k: 'testfire' });
+  fx.push({ k: 'text', text: 'Risk halved', x: PAD_X, y: 3, z: PAD_Z, color: PALETTE.green });
+}
+
+// The rocket's height above the pad at time t of a launch: still for the countdown, then speeding up.
+const altitude = t => t < 3 ? 0 : 0.55 * (t - 3) ** 2.15;
+const drift = t => t < 3 ? 0 : 0.012 * (t - 3) ** 2.6;     // a gentle turn out over the sea
+
+function stepLaunch(dt) {
+  if (!launch) return;
+  const L = launch;
+  L.t += dt;
+  if (L.beeps < 3 && L.t >= L.beeps) { L.beeps++; fx.push({ k: 'beep', n: L.beeps }); }
+  if (!L.lifted && L.t >= 3) { L.lifted = true; fx.push({ k: 'liftoff', tier: L.tier }); }
+  if (L.fail && !L.boomed && L.t >= L.failAt) {
+    L.boomed = true;
+    hype = Math.max(0, hype - 25); fails++;
+    award('rud');
+    const back = {};
+    for (const [r, v] of Object.entries(MISSIONS[L.tier].need)) { back[r] = v * 0.4; res[r] += back[r]; }
+    fx.push({ k: 'boom', t: L.t });
+    fx.push({ k: 'banner', text: 'Rapid unplanned disassembly', sub: 'Salvaged 40% of the materials · Hype −25' });
+    news(`${coName} rocket "explores alternative flight profiles" in a big way`, true);
+  }
+  if (!L.fail && !L.paid && L.t >= 10) {
+    L.paid = true; launches++;
+    const M = MISSIONS[L.tier], first = done === L.tier;
+    award('first');
+    if (L.risk >= 0.25) award('risky');
+    if (L.tier === 4) award('moon');
+    if (tech.has('reuse')) for (const [r, v] of Object.entries(M.need)) res[r] += v * 0.3;
+    if (L.tier === 5) {
+      winTime = score; winAt = score + 3;
+      award('mars'); if (score < 540) award('fast'); if (!fails) award('clean'); if (rivals.some(r => r.p > 0.9)) award('photo');
+      fx.push({ k: 'banner', text: 'Colony ship on its way to Mars', sub: `${coName} wins the race · ${formatScore(score)}` });
+      fx.push({ k: 'win' });
+    } else {
+      const pay = payout(L.tier);
+      cash += pay;
+      hype = Math.min(150, hype + (first ? 25 : 12));
+      fx.push({ k: 'orbit', pay, first });
+      fx.push({ k: 'text', text: '+' + money(pay), x: PAD_X, y: 4, z: PAD_Z, color: PALETTE.green, big: true });
+      if (first) {
+        fx.push({ k: 'banner', text: `${M.name}: success!`, sub: L.tier + 1 < 6 ? `Upgrade the pad (U) for the ${MISSIONS[L.tier + 1].name}` : '' });
+        news(`${coName} flies its first ${M.name}. Neighbours "cautiously impressed"`, true);
+      }
+    }
+    if (first) done = L.tier + 1;
+  }
+  if (L.t >= (L.fail ? L.failAt + 2.5 : 11)) {
+    launch = null;
+    padReadyAt = score + 2;
+    if (rocket) { padGroup.remove(rocket); rocket = null; }
+    rocketTier = -1;
+    missionIdx = Math.min(Math.max(missionIdx, maxMission()), maxMission());
+    refreshRocket();
+  }
+}
+
+// ---------- production ----------
+function economy(dt) {
+  let supply = 3, demand = 0;
+  const brown = brownoutUntil > score ? 0.5 : 1;
+  for (const b of buildings) {
+    const T = TYPES[b.type], m = MULT[b.lvl - 1];
+    if (T.gen) supply += T.gen * outMult(b) * brown;
+    if (T.power) demand += T.power * m;
+  }
+  if (tech.has('battery')) supply *= 1.3;
+  powerSupply = supply; powerDemand = demand;
+  cash += dt * (1 + done * 2);           // the garage's side gigs: a trickle, so no run can ever stall at $0
+  powerRatio = demand > 0 ? Math.min(1, supply / demand) : 1;
+  const before = { ...res }, made = Object.fromEntries(RES.map(r => [r, 0]));
+  for (const type of PRODUCE_ORDER) {
+    const T = TYPES[type];
+    for (const b of buildings) {
+      if (b.type !== type) continue;
+      const full = T.rate * outMult(b) * dt;
+      let want = full * (T.power ? powerRatio : 1);
+      if (T.inp) for (const [r, k] of Object.entries(T.inp)) want = Math.min(want, res[r] / k);
+      want = Math.max(0, want);
+      if (T.inp) for (const [r, k] of Object.entries(T.inp)) res[r] -= want * k;
+      res[T.out] += want; made[T.out] += want;
+      b.act = full > 0 ? want / full : 0;
+      b.starved = !!T.inp && b.act < (T.power ? powerRatio : 1) * 0.9;
+    }
+  }
+  for (const r of RES) {
+    netRate[r] = THREE.MathUtils.damp(netRate[r], (res[r] - before[r]) / dt, 1.5, dt);
+    grossRate[r] = THREE.MathUtils.damp(grossRate[r], made[r] / dt, 1.5, dt);
+  }
+}
+
+// What is holding the next launch back the most, and the building that would fix it.
+function bottleneck() {
+  if (launch) return null;
+  const n = need();
+  let worst = null, worstT = 0;
+  for (const [r, v] of Object.entries(n)) {
+    const missing = v - res[r];
+    if (missing <= 0) continue;
+    const rate = Math.max(0, netRate[r]);
+    const t = rate > 0.001 ? missing / rate : Infinity;
+    if (worst === null || t > worstT) { worst = r; worstT = t; }
+  }
+  if (!worst) return null;
+  // a converter starved of its input points at the input instead
+  let fix = worst;
+  const maker = MAKES[worst];
+  const starved = buildings.some(b => b.type === maker && b.starved);
+  if (starved && TYPES[maker].inp) {
+    const inputs = Object.keys(TYPES[maker].inp);
+    fix = inputs.reduce((a, r) => (res[r] < res[a] ? r : a), inputs[0]);
+    if (fix === 'parts' && buildings.some(b => b.type === 'shop' && b.starved)) fix = 'metal';
+  }
+  const power = powerRatio < 0.98 && buildings.some(b => b.type === MAKES[fix] && TYPES[b.type].power);
+  return { res: worst, fix, eta: worstT, power };
+}
+
+// ---------- events, news and the rivals ----------
+const HEADLINES = [
+  'Local garage now legally classified as a "spaceport"',
+  'Seagulls file formal noise complaint',
+  'Rocket scientist admits most of the job is waiting for glue to dry',
+  'Study finds 9 in 10 rockets are "pointy on purpose"',
+  'Startup pivots from Mars to a slightly closer Mars',
+  'Engineer measures twice, cuts once, launches never',
+  'HOA newsletter dedicates entire issue to "the rocket situation"',
+  'Fuel prices steady; vibes volatile',
+  'Kármán Brothers deny their booster is "two water heaters taped together"',
+  'Stellar Noodle Co. insists noodles were never part of the business plan',
+  'Apogee Dynamics CEO promises Mars "by next Tuesday" for the fourth Tuesday running',
+  'Weather forecast: 40% chance of falling rocket parts',
+  'Local dog reportedly unimpressed by liftoff',
+  'Ice cream truck now does launch-day routes',
+  'Mission control coffee machine achieves orbit by sheer pressure',
+  'Analysts unsure if space race is "a race" or "a vibe"',
+];
+let newsLines = [];
+function pickHeadline() { return HEADLINES[Math.floor(random() * HEADLINES.length)]; }
+function news(text, important = false) { newsLines.push({ text, important }); if (important) newsTimer = 0.01; }
+function showNews(text) {
+  const el = $('news');
+  el.classList.add('fade');
+  setTimeout(() => { el.textContent = text; el.classList.remove('fade'); }, 300);
+}
+
+function scale() { return [1, 3, 15, 70, 300, 1200][Math.min(5, done)]; }
+
+const EVENTS = {
+  storm: () => ({
+    title: 'Storm front off the coast', text: 'Wind shear over the pad for a while. The team looks at you.',
+    opts: [['Stand down for 40 s', () => { scrubUntil = score + 40; }], ['Fly through it (+20% risk on the next launch)', () => { riskMod += 0.2; }]],
+  }),
+  streamer: () => { const pay = 150 * scale(); return {
+    title: 'A streamer wants a ride-along', text: 'They promise not to touch anything. They will touch something.',
+    opts: [[`Take the money (+${money(pay)}, +8% risk)`, () => { cash += pay; riskMod += 0.08; }], ['Politely decline (+8 hype)', () => { hype = Math.min(150, hype + 8); }]],
+  }; },
+  auction: () => { const n = Math.round(60 * scale()), c = Math.round(20 * scale()); return {
+    title: 'Scrap auction at the old airfield', text: 'A hangar full of bent aluminium, going cheap.',
+    opts: [[`Buy ${amount(n)} metal for ${money(c)}`, () => { if (cash >= c) { cash -= c; res.metal += n; } else toast('Not enough cash'); }], ['Pass', () => {}]],
+  }; },
+  poach: () => { const c = Math.round(90 * scale()), rv = rivals[Math.floor(evRng() * 3)]; return {
+    title: `${rv.name} is poaching your engineers`, text: 'Your best welder got an offer with a free snack wall.',
+    opts: [[`Counter-offer (${money(c)})`, () => { if (cash >= c) cash -= c; else { rv.p += 0.03; toast('Not enough cash: they left'); } }], [`Let them go (${rv.name} +3%)`, () => { rv.p += 0.03; }]],
+  }; },
+  viral: () => { const c = Math.round(120 * scale()); return {
+    title: 'Your last launch went viral', text: '41 million views. Mostly the part where the dog barks.',
+    opts: [['Ride the wave (+25 hype)', () => { hype = Math.min(150, hype + 25); }], [`License the clip (+${money(c)})`, () => { cash += c; }]],
+  }; },
+  brownout: () => { const c = Math.round(60 * scale()); return {
+    title: 'Grid brownout', text: 'The whole county is running on a hamster wheel.',
+    opts: [[`Rent generators (${money(c)})`, () => { if (cash >= c) cash -= c; else { brownoutUntil = score + 40; toast('Not enough cash'); } }], ['Ride it out (solar and reactors at half power for 40 s)', () => { brownoutUntil = score + 40; }]],
+  }; },
+  hoa: () => { const c = Math.round(50 * scale()); return {
+    title: 'The HOA has filed a complaint', text: 'Subject line: "RE: RE: RE: the noise".',
+    opts: [[`Pay the fine (${money(c)})`, () => { if (cash >= c) cash -= c; else { hype = Math.max(0, hype - 15); toast('Could not pay: hype −15'); } }], ['Invite them to the next launch (+12 hype, +10% risk)', () => { hype = Math.min(150, hype + 12); riskMod += 0.1; }]],
+  }; },
+  sabotage: () => { const rv = rivals[Math.floor(evRng() * 3)]; return {
+    title: `A tip about ${rv.name}`, text: 'Someone left their launch schedule on a park bench.',
+    opts: [[`Leak it to the press (${rv.name} −4%, −10 hype)`, () => { rv.p = Math.max(0, rv.p - 0.04); hype = Math.max(0, hype - 10); }], ['Hand it back (+10 hype)', () => { hype = Math.min(150, hype + 10); }]],
+  }; },
+};
+
+function openEvent() {
+  const keys = Object.keys(EVENTS).filter(k => k !== lastEventKey && (k !== 'viral' || launches > 0));
+  const key = keys[Math.floor(evRng() * keys.length)];
+  lastEventKey = key;
+  event = { ...EVENTS[key](), left: 20, max: 20 };
+  $('ev-title').textContent = event.title;
+  $('ev-text').textContent = event.text;
+  const opts = $('ev-opts'); opts.innerHTML = '';
+  event.opts.forEach(([label], k) => {
+    const b = document.createElement('button');
+    b.innerHTML = `<span class="key">${k + 1}</span>`;
+    b.append(label);
+    b.addEventListener('click', () => { pendingChoice = k; });
+    opts.append(b);
+  });
+  $('event').classList.add('show');
+  fx.push({ k: 'event' });
+}
+function chooseEvent(k) {
+  if (!event) return;
+  event.opts[k][1]();
+  event = null;
+  $('event').classList.remove('show');
+  sound(520, 0.07, 'triangle', 780, 0.08);
+}
+
+function stepWorld(dt) {
+  hype = Math.max(0, hype - dt * (tech.has('pr') ? 0.075 : 0.15));
+  if (!contract) { if (done >= 1) { contractTimer -= dt; if (contractTimer <= 0) newContract(); } }
+  else { contract.left -= dt; if (contract.left <= 0) { news(`${contract.client} found another supplier`); contract = null; contractTimer = 40 + contractRng() * 30; } }
+  for (const r of rivals) {
+    r.p += r.pace * dt * (mod?.rival ?? 1);
+    if (r.p >= 1 && !winAt) {
+      return finish(false, { title: 'BEATEN TO MARS', detail: `${r.name} landed first at ${formatScore(score)}. You had flown up to the ${done ? MISSIONS[done - 1].name : 'drawing board'}.` });
+    }
+  }
+  rivalNewsTimer -= dt;
+  if (rivalNewsTimer <= 0) {
+    rivalNewsTimer = 30 + rivalRng() * 25;
+    const rv = rivals[Math.floor(rivalRng() * 3)];
+    if (rivalRng() < 0.55) {
+      const d = 0.02 + rivalRng() * 0.035; rv.p = Math.max(0, rv.p - d);
+      news(`${rv.name} ${['booster tips over on the pad', 'loses a prototype to "a rogue pelican"', 'delays launch over a missing bolt', 'grounded after investor demo goes sideways'][Math.floor(rivalRng() * 4)]} (−${Math.round(d * 100)}%)`, true);
+    } else {
+      const d = 0.015 + rivalRng() * 0.025; rv.p += d;
+      news(`${rv.name} ${['nails a booster landing', 'raises another giant round', 'unveils a bigger engine', 'hires half a university'][Math.floor(rivalRng() * 4)]} (+${Math.round(d * 100)}%)`, true);
+    }
+  }
+  newsTimer -= dt;
+  if (newsTimer <= 0) {
+    newsTimer = 9;
+    const line = newsLines.shift();
+    fx.push({ k: 'news', text: line ? line.text : pickHeadline() });
+  }
+  if (!event) {
+    eventTimer -= dt;
+    if (eventTimer <= 0 && done > 0) { eventTimer = 50 + evRng() * 30; openEvent(); }
+  } else {
+    event.left -= dt;
+    if (event.left <= 0) chooseEvent(1);
+  }
+  for (const type of TYPE_ORDER) {
+    const u = TYPES[type].unlock ?? 0;
+    if (u > unlockedSeen && done >= u) { unlockedSeen = u; fx.push({ k: 'banner', text: `${TYPES[type].name} unlocked`, sub: `Press ${TYPE_ORDER.indexOf(type) + 1} to build · ${TYPES[type].info}` }); }
+  }
+}
+
+// ---------- the round ----------
+function blocked(x, z) {
+  if (x < -HALF - 9 || x > HALF + 9 || z < -HALF - 7 || z > HALF + 10) return true;
+  for (const [dx, dz] of [[-0.3, -0.3], [0.3, -0.3], [-0.3, 0.3], [0.3, 0.3]]) {
+    const t = tileAt(x + dx, z + dz);
+    if (t && occAt(t.i, t.j)) return true;
+  }
+  return false;
+}
+
+function nearest() {
+  let bestB = null, bestD = 2.7;
+  for (const b of buildings) {
+    const c = tileCenter(b.i, b.j), d = Math.hypot(c.x - playerPos.x, c.z - playerPos.z);
+    if (d < bestD) { bestD = d; bestB = b; }
+  }
+  const dPad = Math.max(Math.abs(playerPos.x - PAD_X), Math.abs(playerPos.z - PAD_Z));
+  if (dPad < 3.2 && (!bestB || dPad - 1 < bestD)) return 'pad';
+  return bestB;
+}
+
+function hovered() {
+  const hit = pick([world, padGroup, hqGroup]);
+  if (!hit) return null;
+  for (let o = hit.object; o; o = o.parent) {
+    if (o.userData.b) return o.userData.b;
+    if (o.userData.kind) return o.userData.kind;
+  }
+  return null;
+}
+
+function computeGhost() {
+  if (!placing) return null;
+  if (inputMode === 'mouse') { const p = pickPlane(0); return p ? tileAt(p.x, p.z) : null; }
+  // with the keys, the tile next to the founder's own, in the direction they face
+  const here = tileAt(playerPos.x, playerPos.z);
+  if (!here) return tileAt(playerPos.x + facing.x * 1.7, playerPos.z + facing.z * 1.7);
+  const di = Math.abs(facing.x) >= Math.abs(facing.z) ? Math.sign(facing.x) : 0, dj = di ? 0 : Math.sign(facing.z);
+  const i = here.i + di, j = here.j + dj;
+  return i < 0 || j < 0 || i >= GRID || j >= GRID ? null : { i, j };
+}
+
+const CAM_OFFSET = new THREE.Vector3(11, 17, 15);
+const FWD = new THREE.Vector3(-CAM_OFFSET.x, 0, -CAM_OFFSET.z).normalize();
+const RIGHT = new THREE.Vector3(-FWD.z, 0, FWD.x);
+
+function update(dt) {
+  if (winAt) {                        // the colony ship is flying: let it, then end
+    stepLaunch(dt);
+    if (score + dt >= winAt) { score = winTime; saved.remove('state'); return finish(true, { title: 'WELCOME TO MARS', detail: `${coName} put a colony on Mars in ${formatScore(winTime)}, beating all three rivals.` }); }
+    score += dt;
+    return;
+  }
+  score += dt;
+
+  // choices, selections, cancels
+  if (pendingChoice !== null) { chooseEvent(pendingChoice); pendingChoice = null; }
+  if (pendingSelect) { selectType(pendingSelect); pendingSelect = null; }
+  if (pendingTech !== null) { buyTech(pendingTech); pendingTech = null; }
+  if (pendingDeliver) { deliver(); pendingDeliver = false; }
+  if (wasPressed('research')) toggleResearch();
+  if (wasPressed('deliver')) deliver();
+  if (event) { if (wasPressed('b1')) chooseEvent(0); else if (wasPressed('b2')) chooseEvent(1); }
+  else if (researchOpen) { for (let k = 0; k < 8; k++) if (wasPressed('b' + (k + 1))) buyTech(k); }
+  else for (let k = 0; k < 7; k++) if (wasPressed('b' + (k + 1))) selectType(TYPE_ORDER[k]);
+  if (wasPressed('cancel') || wasClicked(2)) { placing = null; if (researchOpen) toggleResearch(); }
+  if (wasPressed('zoomIn')) zoomTarget = Math.max(0.55, zoomTarget * 0.85);
+  if (wasPressed('zoomOut')) zoomTarget = Math.min(1.8, zoomTarget * 1.15);
+
+  // walking, screen-relative
+  let mx = (isHeld('right') ? 1 : 0) - (isHeld('left') ? 1 : 0), mz = (isHeld('down') ? 1 : 0) - (isHeld('up') ? 1 : 0);
+  const stick = Math.hypot(joy.x, joy.y);
+  if (stick > 0.15) { mx = joy.x; mz = joy.y; }
+  if (mx || mz) {
+    if (stick <= 0.15) inputMode = 'keys';
+    const dir = RIGHT.clone().multiplyScalar(mx).addScaledVector(FWD, -mz).normalize();
+    facing.copy(dir);
+    const speed = stick > 0.15 ? 4 + 6 * Math.min(1, stick) : isHeld('sprint') ? 10 : 6.5;
+    const nx = playerPos.x + dir.x * speed * dt, nz = playerPos.z + dir.z * speed * dt;
+    if (!blocked(nx, playerPos.z)) playerPos.x = nx;
+    if (!blocked(playerPos.x, nz)) playerPos.z = nz;
+    playerMoving = 1;
+  } else playerMoving = 0;
+
+  // the founder doubles the output of whatever is close by
+  for (const b of buildings) { const c = tileCenter(b.i, b.j); b.boosted = Math.hypot(c.x - playerPos.x, c.z - playerPos.z) < (tech.has('drones') ? 4.3 : 2.4); }
+
+  ghostTile = computeGhost();
+  const clicked = wasClicked(0);
+  if (placing) {
+    if (wasPressed('action') || clicked) tryPlace(placing, ghostTile);
+  } else {
+    if (clicked) {
+      const h = hovered();
+      if (lastPointerType === 'touch' && h !== tapTarget) tapTarget = h;      // on a phone the first tap only inspects
+      else if (h === 'pad') { if (stocked()) tryLaunch(); else tryUpgradePad(); }
+      else if (h && h !== 'hq') tryUpgrade(h);
+    }
+    const near = nearest();
+    if (wasPressed('action')) { if (near === 'pad') tryLaunch(); else if (near) tryUpgrade(near); else if (stocked()) tryLaunch(); }
+    if (wasPressed('interact')) { if (near === 'pad') tryUpgradePad(); else if (near) tryUpgrade(near); else toast('Walk up to a building to upgrade it'); }
+  }
+  if (wasPressed('launch')) tryLaunch();
+  if (wasPressed('pad')) tryUpgradePad();
+  if (wasPressed('test')) tryTestFire();
+  if (wasPressed('cycle')) {
+    if (launch) toast('Wait for the launch to finish');
+    else if (maxMission() === 0) toast('Fly more missions to unlock others');
+    else { missionIdx = (missionIdx + 1) % (maxMission() + 1); refreshRocket(); sound(600, 0.05, 'triangle', 800, 0.06); }
+  }
+
+  economy(dt);
+  stepLaunch(dt);
+  if (state !== 'playing') return;
+  stepWorld(dt);
+  saveTimer -= dt;
+  if (saveTimer <= 0) { saveTimer = 3; save(); }
+}
+
+// ---------- drawing ----------
+let hudTimer = 0, toastTimer = 0, bannerTimer = 0, camTarget = new THREE.Vector3(), camInit = false, launchBoomAt = null;
+const tmpV = new THREE.Vector3();
+
+function toast(text) {
+  const el = $('toast'); el.textContent = text; el.classList.add('show'); toastTimer = 2.2;
+}
+
+function popText(text, pos, color, big = false) {
+  const el = document.createElement('div');
+  el.className = 'pop'; el.textContent = text; el.style.color = color;
+  if (big) el.style.fontSize = '30px';
+  el.dataset.x = pos.x; el.dataset.y = pos.y; el.dataset.z = pos.z; el.dataset.t = 0;
+  $('pops').append(el);
+}
+
+function rocketWorld(t, out) {
+  out.set(PAD_X - drift(t) * 0.35, PAD_TOP + altitude(t), PAD_Z - drift(t));
+  return out;
+}
+
+function runFx() {
+  while (fx.length) {
+    const e = fx.shift();
+    switch (e.k) {
+      case 'text': popText(e.text, new THREE.Vector3(e.x, e.y, e.z), e.color, e.big); break;
+      case 'place': sound(900, 0.25, 'sine', 300, 0.05); break;       // the thud comes when it lands, in draw
+      case 'ach': {
+        const [, name] = ACH.find(a => a[0] === e.id);
+        $('ach-name').textContent = name; $('ach').classList.add('show'); achTimer = 3.5;
+        for (const [k, f] of [[0, 784], [1, 988], [2, 1319]]) setTimeout(() => sound(f, 0.25, 'triangle', f, 0.07), k * 90);
+        break;
+      }
+      case 'contract': sound(660, 0.1, 'triangle', 880, 0.07); break;
+      case 'research': for (const f of [440, 554, 659, 880]) sound(f, 0.35, 'sine', f * 1.01, 0.05); break;
+      case 'upgrade':
+        for (let k = 0; k < 40; k++) { const a = Math.random() * 6.28; bits.spawn(e.x, 0.6, e.z, Math.cos(a) * 3, 3 + Math.random() * 3, Math.sin(a) * 3, k % 2 ? e.color : pc('yellow'), 1.0); }
+        for (const [f, d] of [[523, 0], [659, 0], [784, 0]]) sound(f * (1 + (e.lvl - 2) * 0.06), 0.18, 'triangle', f * 1.01, 0.07);
+        break;
+      case 'beep': sound(e.n === 3 ? 990 : 660, 0.16, 'sine', e.n === 3 ? 990 : 660, 0.12); break;
+      case 'liftoff':
+        shake = 0.7; noise(4, 0.35, 260); sound(70, 3.5, 'sawtooth', 35, 0.12);
+        for (let k = 0; k < 120; k++) { const a = Math.random() * 6.28, sp = 3 + Math.random() * 6; smoke.spawn(PAD_X, 0.6, PAD_Z, Math.cos(a) * sp, 0.4 + Math.random(), Math.sin(a) * sp, tint(COL.paper, -0.05), 2.5 + Math.random() * 1.5); }
+        break;
+      case 'testfire':
+        shake = 0.35; noise(1.4, 0.3, 300);
+        for (let k = 0; k < 160; k++) { const a = Math.random() * 6.28, sp = 2 + Math.random() * 5; fire.spawn(PAD_X + (Math.random() - 0.5) * 0.4, PAD_TOP + 0.1, PAD_Z + (Math.random() - 0.5) * 0.4, Math.cos(a) * sp, 0.3, Math.sin(a) * sp, k % 3 ? pc('orange') : pc('yellow'), 0.7); }
+        for (let k = 0; k < 60; k++) { const a = Math.random() * 6.28, sp = 2 + Math.random() * 4; smoke.spawn(PAD_X, 0.5, PAD_Z, Math.cos(a) * sp, 0.5, Math.sin(a) * sp, COL.paper, 2); }
+        break;
+      case 'boom': {
+        const p = rocketWorld(e.t, new THREE.Vector3()); p.y += 2;
+        launchBoomAt = p.clone();
+        shock.position.copy(p); shock.userData.t = 0; shock.visible = true;
+        launchLight.position.copy(p); launchLight.intensity = DARK ? 420 : 200;
+        for (const d of debris) { d.position.copy(p); d.userData.v.randomDirection().multiplyScalar(5 + Math.random() * 8); d.userData.v.y = Math.abs(d.userData.v.y) + 4; d.userData.s.set(Math.random() * 10, Math.random() * 10, Math.random() * 10); d.userData.life = 5; }
+        shake = 1.3; noise(1.6, 0.55, 520); sound(110, 1.2, 'sawtooth', 28, 0.22);
+        for (let k = 0; k < 420; k++) { const v = new THREE.Vector3().randomDirection().multiplyScalar(4 + Math.random() * 12); fire.spawn(p.x, p.y, p.z, v.x, v.y, v.z, [pc('yellow'), pc('orange'), pc('red')][k % 3], 0.6 + Math.random() * 0.9); }
+        for (let k = 0; k < 160; k++) { const v = new THREE.Vector3().randomDirection().multiplyScalar(2 + Math.random() * 5); smoke.spawn(p.x, p.y, p.z, v.x, v.y, v.z, tint('muted', -0.2), 2.5 + Math.random() * 2); }
+        for (let k = 0; k < 120; k++) { const v = new THREE.Vector3().randomDirection().multiplyScalar(5 + Math.random() * 9); bits.spawn(p.x, p.y, p.z, v.x, Math.abs(v.y) + 3, v.z, k % 2 ? COL.paper : COL.dark, 2.5); }
+        break;
+      }
+      case 'orbit':
+        for (const f of [523, 659, 784, 1047]) sound(f, 0.5, 'triangle', f, 0.07);
+        if (e.first) setTimeout(() => { for (const f of [659, 784, 988, 1319]) sound(f, 0.6, 'triangle', f, 0.06); }, 220);
+        break;
+      case 'win':
+        for (const [k, f] of [[0, 523], [1, 659], [2, 784], [3, 1047], [4, 1319]]) setTimeout(() => sound(f, 0.7, 'triangle', f, 0.08), k * 160);
+        for (let k = 0; k < 300; k++) { const a = Math.random() * 6.28; bits.spawn(PAD_X + (Math.random() - 0.5) * 6, 0.5, PAD_Z + (Math.random() - 0.5) * 6, Math.cos(a) * 2, 6 + Math.random() * 6, Math.sin(a) * 2, [pc('accent'), pc('yellow'), pc('magenta'), pc('green')][k % 4], 3); }
+        break;
+      case 'banner': {
+        const el = $('banner');
+        el.innerHTML = ''; el.append(e.text);
+        if (e.sub) { const s = document.createElement('small'); s.textContent = e.sub; el.append(s); }
+        el.classList.add('show'); bannerTimer = 3.2;
+        break;
+      }
+      case 'event': sound(740, 0.09, 'sine', 980, 0.09); setTimeout(() => sound(980, 0.12, 'sine', 980, 0.08), 110); break;
+      case 'news': showNews(e.text); break;
+    }
+  }
+}
+
+// A little loop of music: bass, a soft pad and an arpeggio over Am–F–C–G, quieter at night.
+const PROG = [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]];
+const mtof = n => 440 * 2 ** ((n - 69) / 12);
+let beatClock = 0, beatN = 0, achTimer = 0;
+function music(dt) {
+  if (state !== 'playing' || _muted || _audio?.state !== 'running') { beatClock = 0; return; }
+  beatClock -= dt;
+  if (beatClock > 0) return;
+  beatClock = Math.max(beatClock + 60 / 96 / 2, 0.05);
+  const bar = Math.floor(beatN / 8) % 4, step = beatN % 8, ch = PROG[bar], soft = 0.6 + 0.4 * dayLight;
+  if (step === 0) { sound(mtof(ch[0] - 24), 1.3, 'triangle', mtof(ch[0] - 24), 0.07); for (const n of ch) sound(mtof(n), 1.8, 'sine', mtof(n), 0.016); }
+  if (step === 4) sound(mtof(ch[0] - 12), 0.5, 'triangle', mtof(ch[0] - 12), 0.035);
+  const arp = [0, 1, 2, 1, 2, 0, 1, 2][step];
+  if (step % 2 === 0 || beatN % 32 >= 16) sound(mtof(ch[arp] + 12), 0.14, 'triangle', mtof(ch[arp] + 12), 0.022 * soft);
+  if (launch && launch.t < 3 && step % 2 === 0) noise(0.04, 0.03, 7000);
+  beatN++;
+}
+
+// A five-minute day: the sun dims and warms at dusk, the sky darkens, stars come out and windows glow.
+const DAY_LEN = 300;
+function dayNight() {
+  const phase = (score / DAY_LEN) % 1;
+  dayLight = 0.5 + 0.5 * Math.cos(phase * Math.PI * 2);          // starts at noon
+  const night = 1 - dayLight;
+  sun.intensity = sunBase * (0.1 + 0.9 * dayLight);
+  hemi.intensity = hemiBase * (0.3 + 0.7 * dayLight);
+  sun.color.setRGB(1, 1, 1).lerp(pc('orange'), Math.max(0, 1 - Math.abs(dayLight - 0.4) * 4) * 0.45);
+  scene.background.copy(bgDay).lerp(bgNight, night * (DARK ? 0.9 : 0.55));
+  scene.fog.color.copy(scene.background);
+  stars.material.opacity = Math.max(0, night - 0.45) * 1.8;
+  stars.position.copy(camTarget);
+}
+
+function landFx(x, z, color) {
+  for (let k = 0; k < 34; k++) { const a = Math.random() * 6.28, sp = 1.5 + Math.random() * 2.5; smoke.spawn(x + Math.cos(a) * 0.9, 0.2, z + Math.sin(a) * 0.9, Math.cos(a) * sp, 0.4 + Math.random() * 0.6, Math.sin(a) * sp, tint(COL.dirt, 0.25), 1); }
+  for (let k = 0; k < 14; k++) { const a = Math.random() * 6.28; bits.spawn(x, 0.4, z, Math.cos(a) * 2.5, 2 + Math.random() * 2, Math.sin(a) * 2.5, color, 0.8); }
+  noise(0.18, 0.3, 700); sound(140, 0.18, 'sine', 60, 0.14); shake = Math.max(shake, 0.22);
+}
+
+const Y_AXIS = new THREE.Vector3(0, 1, 0), tmpO = new THREE.Vector3();
+const aspectPull = () => camera.aspect < 0.8 ? 1.6 : camera.aspect < 1.3 ? 1.2 : 1;
+
+function draw(dt) {
+  document.body.dataset.state = state;
+  const t = performance.now() / 1000;
+  runFx();
+  const live = state !== 'paused';
+  if (live) { music(dt); dayNight(); }
+  document.body.classList.toggle('cine', state === 'playing' && !!launch && launch.t > 2.2 && launch.t < (launch.fail ? launch.failAt + 1.8 : 10.3));
+  achTimer -= dt; if (achTimer <= 0) $('ach').classList.remove('show');
+  if (live) {
+    if (shock.userData.t < 2) { shock.userData.t += dt; const k = shock.userData.t; shock.scale.setScalar(1 + k * 18); shock.material.opacity = Math.max(0, 0.65 - k * 1.3); shock.visible = shock.material.opacity > 0; }
+    for (const d of debris) {
+      const u = d.userData; if (u.life <= 0) continue;
+      u.life -= dt; u.v.y -= 12 * dt; d.position.addScaledVector(u.v, dt);
+      d.rotation.x += u.s.x * dt; d.rotation.y += u.s.y * dt; d.rotation.z += u.s.z * dt;
+      if (d.position.y < 0.08) { d.position.y = 0.08; u.v.y *= -0.35; u.v.x *= 0.6; u.v.z *= 0.6; u.s.multiplyScalar(0.6); }
+      if (u.life <= 0) d.position.y = -50;
+    }
+  }
+
+  // the founder
+  const bob = playerMoving ? Math.abs(Math.sin(t * 12)) * 0.08 : Math.sin(t * 2) * 0.02;
+  player.position.set(playerPos.x, bob, playerPos.z);
+  const want = Math.atan2(facing.x, facing.z);
+  let diff = want - player.rotation.y; diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+  player.rotation.y += diff * Math.min(1, dt * 14);
+  playerLegs.forEach((leg, k) => { leg.rotation.x = playerMoving ? Math.sin(t * 12 + k * Math.PI) * 0.6 : 0; });
+
+  // buildings: cranes swing, flames flicker, chimneys smoke, finished goods pop out
+  let ringN = 0;
+  for (const b of buildings) {
+    const g = b.group, c = g.position, act = b.act ?? 0;
+    if (live) {
+      if (b.drop > 0) {                      // new buildings drop in and land with a thud
+        b.drop = Math.max(0, b.drop - dt * 2.4);
+        g.position.y = b.drop * b.drop * 6;
+        if (b.drop === 0) { g.position.y = 0; b.pop = 1; landFx(c.x, c.z, TYPE_COLOR[b.type]); }
+      }
+      if (g.userData.spin) g.userData.spin.rotation.y = Math.sin(t * 0.8 + b.i) * 1.2;
+      if (g.userData.flame) g.userData.flame.scale.set(1, 0.7 + Math.sin(t * 20 + b.j) * 0.2 + act * 0.5, 1);
+      if (g.userData.blink) g.userData.blink.visible = Math.sin(t * 4 + b.i) > 0;
+      const T = TYPES[b.type];
+      if (T.out && act > 0.05) {
+        b.puff += dt * Math.min(4, T.rate * outMult(b)) * act * 1.5;
+        if (b.puff >= 1) { b.puff = 0; bits.spawn(c.x + (Math.random() - 0.5) * 0.8, 1.2, c.z + (Math.random() - 0.5) * 0.8, 0, 2.2, 0, RES_COLOR[T.out], 0.9); }
+      }
+      const vent = g.userData.smoke ?? g.userData.steam;
+      if (vent && (T.gen || act > 0.05) && Math.random() < dt * (g.userData.steam ? 8 : 3)) smoke.spawn(c.x + vent[0], vent[1], c.z + vent[2], 0.2, 0.8, 0, g.userData.steam ? COL.paper : tint('muted', 0.1), 2.5);
+      if (b.pop > 0) { b.pop = Math.max(0, b.pop - dt * 3); g.scale.setScalar((0.92 + 0.04 * b.lvl) * (1 + Math.sin(b.pop * Math.PI) * 0.18)); }
+    }
+    if (b.boosted && ringN < boostRings.length && state === 'playing') {
+      const r = boostRings[ringN++]; r.visible = true; r.position.set(c.x, 0.04, c.z);
+      r.scale.setScalar(1 + Math.sin(t * 5) * 0.04);
+    }
+  }
+  for (let k = ringN; k < boostRings.length; k++) boostRings[k].visible = false;
+
+  // the placement ghost
+  ghost.visible = !!(placing && ghostTile && state === 'playing');
+  if (ghost.visible) {
+    const c = tileCenter(ghostTile.i, ghostTile.j), ok = !occAt(ghostTile.i, ghostTile.j) && cash >= buildCost(placing);
+    ghost.position.set(c.x, 0, c.z);
+    const color = !ok ? pc('red') : adjBonus(placing, ghostTile.i, ghostTile.j) > 0 ? pc('accent') : pc('green');
+    ghostMark.material.color.copy(color); ghostBox.material.color.copy(color);
+    ghostMark.material.opacity = 0.3 + Math.sin(t * 6) * 0.1;
+  }
+
+  // the rocket: assembled as far as the stockpile allows, then flown
+  if (rocket) {
+    const parts = rocket.userData.parts;
+    if (!launch) {
+      const ready = readiness();
+      parts.forEach((list, k) => { const vis = k === 0 || ready >= k / (parts.length - 1) - 1e-6; for (const m of list) m.visible = vis; });
+      rocket.position.set(0, PAD_TOP, 0); rocket.rotation.set(0, 0, 0);
+      padArm.rotation.y = THREE.MathUtils.damp(padArm.rotation.y, 0, 3, dt);
+      if (live && ready < 1 && ready > 0 && Math.random() < dt * 10) {   // welding sparks at the top of the stack
+        const top = parts.reduce((h, list) => list[0].visible ? Math.max(h, list[0].position.y) : h, 0);
+        for (let k = 0; k < 4; k++) bits.spawn(PAD_X + (Math.random() - 0.5) * 0.6, PAD_TOP + top, PAD_Z + (Math.random() - 0.5) * 0.6, (Math.random() - 0.5) * 3, 1 + Math.random() * 2, (Math.random() - 0.5) * 3, pc('yellow'), 0.5);
+      }
+      launchLight.intensity = 0;
+    } else {
+      for (const list of parts) for (const m of list) m.visible = !launch.boomed;
+      const lt = launch.t;
+      rocket.position.set(-drift(lt) * 0.35, PAD_TOP + altitude(lt), -drift(lt));
+      rocket.rotation.x = -Math.min(0.5, drift(lt) * 0.02);
+      padArm.rotation.y = THREE.MathUtils.damp(padArm.rotation.y, lt > 1.5 ? -1.4 : 0, 3, dt);
+      const base = rocketWorld(lt, tmpV);
+      if (live && lt < 3 && Math.random() < dt * 20) smoke.spawn(base.x + (Math.random() - 0.5), PAD_TOP + 0.5 + Math.random() * rocket.userData.height * 0.6, base.z, (Math.random() - 0.5), 0.3, (Math.random() - 0.5), COL.paper, 1.5);
+      if (live && lt >= 3 && !launch.boomed) {
+        const n = Math.round(dt * 400), r = rocket.userData.radius;
+        for (let k = 0; k < n; k++) fire.spawn(base.x + (Math.random() - 0.5) * r, base.y - 0.1, base.z + (Math.random() - 0.5) * r, (Math.random() - 0.5) * 2, -10 - Math.random() * 8, (Math.random() - 0.5) * 2, [pc('yellow'), pc('orange'), WHITE][k % 3], 0.35 + Math.random() * 0.25);
+        if (altitude(lt) < 14) for (let k = 0; k < n / 2; k++) { const a = Math.random() * 6.28, sp = 2 + Math.random() * 7; smoke.spawn(PAD_X + Math.cos(a) * 0.6, 0.5, PAD_Z + Math.sin(a) * 0.6, Math.cos(a) * sp, 0.3 + Math.random() * 0.8, Math.sin(a) * sp, tint(COL.paper, -0.05), 2 + Math.random() * 2); }
+        else if (Math.random() < 0.5) smoke.spawn(base.x, base.y - 1, base.z, 0, -1, 0, COL.paper, 3);
+        launchLight.position.set(base.x, base.y - 0.5, base.z);
+        launchLight.intensity = (DARK ? 110 : 60) * (0.8 + Math.random() * 0.4);
+      } else launchLight.intensity = THREE.MathUtils.damp(launchLight.intensity, 0, 4, dt);
+    }
+  }
+  padTower.userData.beacon.visible = Math.sin(t * 3) > 0;
+
+  // particles and scenery
+  if (live) {
+    fire.tick(dt, 0, 1.2); smoke.tick(dt, 0.3, 0.8); bits.tick(dt, -9, 0.3);
+    seaTex.offset.x = (t * 0.01) % 1; seaTex.offset.y = (t * 0.02) % 1;
+    for (const c of clouds) { c.position.x += c.userData.speed * dt; if (c.position.x > 70) c.position.x = -70; }
+    for (const g of gulls) {
+      const u = g.userData; u.a += dt * u.speed;
+      g.position.set(u.cx + Math.cos(u.a) * u.r, u.h + Math.sin(u.a * 3) * 0.3, -HALF - 6 + Math.sin(u.a) * u.r * 0.5);
+      g.rotation.y = -u.a; g.children.forEach((w, k) => { w.rotation.z = (k ? 1 : -1) * (0.2 + Math.sin(t * 8 + u.a) * 0.35); });
+    }
+  }
+
+  // the camera: follows the founder, pulls back and looks up during a launch, orbits on the title
+  zoom = THREE.MathUtils.damp(zoom, zoomTarget, 6, dt);
+  if (state === 'title') {
+    const a = t * 0.06, r = 34;
+    camTarget.set(2, 0, -3);
+    camera.position.set(camTarget.x + Math.sin(a) * r * aspectPull(), 22 * aspectPull(), camTarget.z + Math.cos(a) * r * aspectPull());
+    camera.lookAt(camTarget);
+    camInit = false;
+  } else {
+    const focus = tmpV.copy(playerPos);
+    let pull = 1, orbit = 0;
+    if (launch && launch.t > 2) {           // ride along with the rocket, slowly circling it
+      const k = Math.min(1, (launch.t - 2) / 1.2);
+      const target = launch.boomed && launchBoomAt ? launchBoomAt.clone() : rocketWorld(launch.t, new THREE.Vector3()).add(new THREE.Vector3(0, rocket ? rocket.userData.height * 0.45 : 3, 0));
+      focus.lerp(target, k);
+      pull = 1 + 0.2 * k; orbit = (launch.t - 2) * 0.09 * k;
+    } else if (winAt) {
+      focus.set(PAD_X, 10, PAD_Z); pull = 1.6;
+    }
+    if (!camInit) { camTarget.copy(focus); camInit = true; }
+    camTarget.x = THREE.MathUtils.damp(camTarget.x, focus.x, 5, dt);
+    camTarget.y = THREE.MathUtils.damp(camTarget.y, focus.y, 3, dt);
+    camTarget.z = THREE.MathUtils.damp(camTarget.z, focus.z, 5, dt);
+    camera.position.copy(camTarget).addScaledVector(tmpO.copy(CAM_OFFSET).applyAxisAngle(Y_AXIS, orbit), zoom * pull * aspectPull());
+    camera.lookAt(camTarget);
+  }
+  sun.position.set(camTarget.x + 10, 26, camTarget.z + 12);
+  sun.target.position.copy(camTarget);
+  camera.updateMatrixWorld();
+
+  // floating numbers
+  for (const el of document.querySelectorAll('.pop')) {
+    const age = +el.dataset.t + dt; el.dataset.t = age;
+    tmpV.set(+el.dataset.x, +el.dataset.y + age * 1.4, +el.dataset.z).project(camera);
+    el.style.left = `${(tmpV.x + 1) / 2 * innerWidth}px`; el.style.top = `${(1 - tmpV.y) / 2 * innerHeight}px`;
+    el.style.opacity = String(Math.max(0, 1 - age / 1.6));
+    if (age > 1.6) el.remove();
+  }
+  toastTimer -= dt; if (toastTimer <= 0) $('toast').classList.remove('show');
+  bannerTimer -= dt; if (bannerTimer <= 0) $('banner').classList.remove('show');
+  if (event) $('ev-timer').style.width = `${Math.max(0, event.left / event.max) * 100}%`;
+
+  hudTimer -= dt;
+  if (hudTimer <= 0 && state !== 'title') { hudTimer = 0.1; updateHud(); }
+  updateTip();
+}
+
+function updateTip() {
+  const tip = $('tip');
+  if (state !== 'playing' || placing) { tip.classList.remove('show'); return; }
+  const target = (inputMode === 'mouse' ? hovered() : null) ?? nearest();
+  if (!target) { tip.classList.remove('show'); return; }
+  let html, pos;
+  if (target === 'pad') {
+    pos = new THREE.Vector3(PAD_X, 4.5, PAD_Z);
+    const up = padLvl < 6 ? (done >= padLvl ? `<span class="key">E</span>/<span class="key">U</span> upgrade ${money(PAD_COST[padLvl])}` : `<span class="dim">Fly a ${MISSIONS[padLvl - 1].name} to upgrade</span>`) : '<span class="dim">Max level</span>';
+    html = `<b>Launch Pad</b> Lv ${padLvl}<br>${stocked() ? (lastPointerType === 'touch' ? 'Tap Launch' : '<span class="key">Space</span>/<span class="key">L</span>/click to launch') : `Rocket ${Math.round(readiness() * 100)}% assembled`}<br>${up}`;
+  } else if (target === 'hq') {
+    const c = tileCenter(HQ.i, HQ.j); pos = new THREE.Vector3(c.x, 2.4, c.z);
+    html = `<b>${escapeHtml(coName)}</b> HQ<br><span class="dim">A garage. +3 power, +${money(1 + done * 2)}/s from side gigs.</span>`;
+  } else {
+    const b = target, T = TYPES[b.type], c = tileCenter(b.i, b.j), m = MULT[b.lvl - 1];
+    pos = new THREE.Vector3(c.x, 3.4, c.z);
+    const om = outMult(b), next = om / m * (MULT[b.lvl] ?? m);
+    const boost = (b.boosted ? ' <span class="key">×2 founder</span>' : '') + (b.adj ? ` <span class="key">+${Math.round(b.adj * 100)}% neighbours</span>` : '');
+    const out = T.gen ? `+${amount(T.gen * om)} power` : `${amount(T.rate * om * (b.act || 0))}/${amount(T.rate * om)} ${RES_NAME[T.out].toLowerCase()}/s${b.starved ? ' <span class="bad">starved</span>' : ''}`;
+    const how = lastPointerType === 'touch' ? 'Tap again to upgrade' : '<span class="key">E</span>/click upgrade';
+    const up = b.lvl < MAX_LVL ? `${how} <b>${money(upgradeCost(b))}</b> → ${T.gen ? '+' + amount(T.gen * next) + ' power' : amount(T.rate * next) + '/s'}` : '<span class="dim">Max level</span>';
+    html = `<b>${T.name}</b> Lv ${b.lvl}${boost}<br>${out}<br>${up}`;
+  }
+  if (tip.dataset.html !== html) { tip.innerHTML = html; tip.dataset.html = html; }
+  pos.project(camera);
+  tip.style.left = `${(pos.x + 1) / 2 * innerWidth}px`; tip.style.top = `${(1 - pos.y) / 2 * innerHeight}px`;
+  tip.classList.add('show');
+}
+
+function setHtml(id, html) { const el = $(id); if (el.dataset.html !== html) { el.innerHTML = html; el.dataset.html = html; } }
+
+function updateHud() {
+  $('co-name').textContent = coName;
+  setHtml('mod-line', mode === 'daily' ? `Daily #${DAILY_NO}${mod ? ` · ${mod.name}: ${mod.info}` : ''}` : '');
+  $('cash').textContent = money(cash);
+  $('hype-text').textContent = `${Math.round(hype)} · payouts ×${(1 + hype / 100).toFixed(2)}`;
+  $('hype-bar').style.width = `${Math.min(100, hype / 1.5)}%`;
+  const M = MISSIONS[missionIdx];
+  $('m-name').textContent = M.name + (maxMission() > 0 ? '' : '');
+  $('m-pay').textContent = missionIdx === 5 ? 'WIN' : money(payout(missionIdx));
+  let req = '';
+  for (const [r, v] of Object.entries(M.need)) {
+    const have = Math.min(res[r], v), short = res[r] < v;
+    req += `<div class="req${short ? ' short' : ''}"><span><span class="sw" style="background:var(--res-${r})"></span>${RES_NAME[r]}</span><div class="meter"><i style="width:${have / v * 100}%;background:var(--res-${r})"></i></div><span class="n">${amount(have)}/${amount(v)}</span></div>`;
+  }
+  setHtml('m-req', req);
+  setHtml('m-risk', `Risk ${Math.round(risk() * 100)}%${testFired ? ' (test-fired)' : ` · <span class="key">T</span> test fire halves it`}${maxMission() > 0 ? ' · <span class="key">C</span> switch' : ''}`);
+  const bn = bottleneck(), bnEl = $('bottleneck');
+  let status;
+  if (launch) { status = launch.t < 3 ? `T-minus ${3 - Math.floor(launch.t)}…` : launch.fail && launch.boomed ? 'Lost the vehicle' : 'In flight'; bnEl.className = 'ok'; bnEl.textContent = 'Launching'; }
+  else if (!bn) { status = scrubUntil > score ? `Stand-down: ${Math.ceil(scrubUntil - score)} s` : 'Ready! Press <span class="key">L</span> to launch'; bnEl.className = 'ok'; bnEl.textContent = 'Fully stocked'; }
+  else {
+    bnEl.className = '';
+    bnEl.textContent = bn.power ? 'Bottleneck: Power' : `Bottleneck: ${RES_NAME[bn.fix]}`;
+    status = isFinite(bn.eta) ? `Ready in ~${formatScore(bn.eta)}` : `No ${RES_NAME[bn.res].toLowerCase()} coming in`;
+  }
+  setHtml('m-status', status);
+  setHtml('pad-row', padLvl >= 6 ? 'Pad Lv 6 · max' : `Pad Lv ${padLvl} · ${done >= padLvl ? `<span class="key">U</span> upgrade ${money(PAD_COST[padLvl])} → ${MISSIONS[padLvl].name}` : `fly a ${MISSIONS[padLvl - 1].name} to upgrade`}`);
+
+  let rv = `<div class="rv you"><div class="row"><b>${escapeHtml(coName)}</b><span>${Math.round(yourProgress() * 100)}%</span></div><div class="meter"><i style="width:${yourProgress() * 100}%"></i></div></div>`;
+  for (const r of rivals) rv += `<div class="rv"><div class="row"><span>${r.name}</span><span>${Math.round(Math.min(1, r.p) * 100)}%</span></div><div class="meter"><i style="width:${Math.min(1, r.p) * 100}%"></i></div></div>`;
+  setHtml('rivals', rv);
+
+  let st = `<div class="row"><span><span class="sw" style="background:var(--yellow)"></span>Power used</span><span class="${powerRatio < 0.98 ? 'bad' : ''}">${amount(powerDemand)} / ${amount(powerSupply)}${brownoutUntil > score ? ' (brownout)' : ''}</span></div>`;
+  for (const r of RES) {
+    if (r === 'avionics' && done < 2 && !res[r]) continue;
+    if (r === 'habs' && done < 4 && !res[r]) continue;
+    const rate = netRate[r];
+    st += `<div class="row"><span><span class="sw" style="background:var(--res-${r})"></span>${RES_NAME[r]}</span><span>${amount(res[r])} <span class="rate">${rate >= 0 ? '+' : ''}${amount(Math.abs(rate)) === '0' ? '0' : (rate < 0 ? '−' : '') + amount(Math.abs(rate))}/s</span></span></div>`;
+  }
+  setHtml('stock-rows', st);
+
+  for (const slot of document.querySelectorAll('.slot[data-type]')) {
+    const type = slot.dataset.type, ok = unlocked(type), cost = buildCost(type);
+    slot.classList.toggle('locked', !ok);
+    slot.classList.toggle('poor', ok && cash < cost);
+    slot.classList.toggle('sel', placing === type);
+    slot.classList.toggle('hint', ok && !placing && bn && (MAKES[bn.fix] === type || (bn.power && type === 'solar')));
+    const c = ok ? money(cost) : `after ${MISSIONS[TYPES[type].unlock - 1].name}`;
+    if (slot.lastChild.textContent !== c) slot.lastChild.textContent = c;
+  }
+  const pl = $('placing');
+  pl.classList.toggle('show', !!placing);
+  if (placing) {
+    const bonus = ghostTile ? adjBonus(placing, ghostTile.i, ghostTile.j) : 0;
+    const how = document.body.classList.contains('touch') ? 'Tap a tile · tap the slot again to stop' : '<span class="key">Space</span>/click to place · <span class="key">X</span> to stop';
+    setHtml('placing', `Placing <b>${TYPES[placing].name}</b> ${money(buildCost(placing))}${bonus ? ` · <span class="key">+${Math.round(bonus * 100)}% neighbour bonus here</span>` : ''} · ${TYPES[placing].info} · ${how}`);
+  }
+  $('contract').classList.toggle('show', !!contract);
+  if (contract) {
+    setHtml('ct-body', `<b>${contract.client}</b> wants <b>${amount(contract.amt)} ${RES_NAME[contract.r].toLowerCase()}</b> · pays <b style="color:var(--green)">${money(contract.pay)}</b><br><span class="dim">You have ${amount(res[contract.r])}. Selling it may slow your next launch.</span>`);
+    $('ct-timer').style.width = `${contract.left / contract.max * 100}%`;
+    $('ct-btn').disabled = res[contract.r] < contract.amt;
+  }
+  $('mob-go').classList.toggle('ready', stocked() && !launch);
+  if (researchOpen) renderResearch();
+  setHtml('goal', goalText());
+}
+
+function yourProgress() {
+  return Math.min(1, (done + (missionIdx === done && !launch ? readiness() * 0.9 : 0)) / 6);
+}
+
+function goalText() {
+  const T = document.body.classList.contains('touch');
+  const press = (k, tap) => T ? tap : `Press <span class="key">${k}</span>`;
+  if (countOf('scrap') === 0) return placing === 'scrap' ? (T ? 'Tap a tile to place the Scrapyard' : 'Space or click on a tile to place the Scrapyard') : `${press('1', 'Tap Scrapyard below')} to build a Scrapyard. It digs up metal`;
+  if (countOf('shop') === 0) return placing === 'shop' ? 'Place it right beside the Scrapyard for +25%' : `${press('2', 'Tap Machine Shop')}: it turns metal into parts`;
+  if (countOf('fuel') === 0) return placing === 'fuel' ? 'Place the Fuel Refinery' : `${press('3', 'Tap Fuel Refinery')}: it brews rocket fuel`;
+  if (done === 0 && !launch) return stocked() ? (T ? 'Rocket ready! Tap Launch' : 'Rocket ready! Press <span class="key">L</span> to launch') : 'Stand next to a building to double its output. Watch the rocket assemble on the pad';
+  if (done === 1 && padLvl === 1) return `Upgrade the pad (${T ? 'Upgrade pad' : '<span class="key">U</span>'}, ${money(PAD_COST[1])}) to unlock the CubeSat`;
+  if (powerRatio < 0.98) return `Out of power! Build a Solar Array${T ? '' : ' (<span class="key">4</span>)'} or a reactor`;
+  if (tech.size === 0 && done >= 1 && cash >= TECHS[0].cost) return `${T ? 'Tap Research' : 'Press <span class="key">R</span>'} for permanent upgrades`;
+  const bn = bottleneck();
+  if (bn && bn.eta > 60 && missionIdx > 0 && !launch) return `Short on cash? ${T ? 'Tap Mission' : 'Press <span class="key">C</span>'} to fly a cheaper mission, or sell to a contract`;
+  return '';
+}
+
+function shareText() {
+  const url = /^https?:/.test(location.protocol) ? ' ' + location.href.split('#')[0] : '';
+  const daily = mode === 'daily' ? `Daily #${DAILY_NO} · ` : '';
+  if (state === 'won') return `🚀 ${daily}${coName} went from a backyard to a colony on Mars in ${formatScore(winTime)} and beat all three rival companies. Can you get there faster? #BackyardToMars${url}`;
+  return `🔥 ${daily}${coName} got beaten to Mars after ${formatScore(score)}. I flew up to the ${done ? MISSIONS[done - 1].name : 'drawing board'}. Next time. #BackyardToMars${url}`;
+}
+
+// Ends the run: records the daily best and lists this run's achievements, then hands over to the frame.
+function finish(won, opts) {
+  const lines = [];
+  if (mode === 'daily') {
+    const key = `daily-${runDaily}`, prev = saved.get(key, null);
+    if (won && !FIXED_SEED && (prev === null || score < prev)) saved.set(key, score);
+    const bestNow = won && (prev === null || score < prev) ? score : prev;
+    lines.push(`Daily #${DAILY_NO}${bestNow !== null ? ` · your best ${formatScore(bestNow)}` : ''}`);
+  }
+  if (runAch.length) lines.push(`Achievements: ${runAch.map(id => ACH.find(a => a[0] === id)[1]).join(', ')}`);
+  lines.push(`${achieved.size}/${ACH.length} achievements unlocked`);
+  $('over-ach').textContent = lines.join(' · ');
+  if (researchOpen) toggleResearch();
+  endRound(won, opts);
+}
+
+// debug hooks for automated checks (#debug in the URL)
+if (launchParam('debug') !== null) {
+  window.__g = {
+    get s() { return { cash, res, padLvl, done, missionIdx, hype, rivals, launch, buildings, score, state, powerRatio, powerSupply, powerDemand, netRate, event }; },
+    set(o) { if ('cash' in o) cash = o.cash; if ('done' in o) done = o.done; if ('padLvl' in o) padLvl = o.padLvl; if (o.res) Object.assign(res, o.res); if ('missionIdx' in o) { missionIdx = o.missionIdx; refreshRocket(); } },
+    build(type, i, j) { if (!occAt(i, j)) return addBuilding(type, i, j); return null; },
+    tryPlace, tryUpgrade, tryUpgradePad, tryLaunch, buildCost, upgradeCost, stocked, bottleneck, risk, maxMission,
+    step(seconds) { const n = Math.round(seconds * 120); for (let k = 0; k < n && state === 'playing'; k++) update(1 / 120); },
+    TYPES, MISSIONS, PAD_COST, TECHS, buyTech, get tech() { return tech; },
+  };
+  const fpsEl = document.createElement('div');
+  fpsEl.style.cssText = 'position:fixed;left:50%;top:60px;z-index:99;font:700 16px monospace;background:#000a;color:#fff;padding:4px 8px';
+  if (launchParam('nofps') === null) document.body.append(fpsEl);
+  if (launchParam('nohud') !== null) document.head.insertAdjacentHTML('beforeend', '<style>#hud, .lb { display: none !important; }</style>');
+  let frames = 0, last = performance.now();
+  (function tick() { frames++; const now = performance.now(); if (now - last > 1000) { fpsEl.textContent = `${frames} fps · ${renderer.info.render.calls} calls`; frames = 0; last = now; } requestAnimationFrame(tick); })();
+  // #debug&stress fills the plot with buildings and launches, to check speed and looks late in a run
+  if (launchParam('stress') !== null) setTimeout(() => {
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space' }));
+    window.dispatchEvent(new KeyboardEvent('keyup', { code: 'Space' }));
+    setTimeout(() => {
+      const kinds = ['scrap', 'shop', 'fuel', 'solar', 'avionics', 'reactor', 'habs'];
+      let k = 0;
+      for (let j = 0; j < 14; j++) for (let i = 0; i < 14; i++) if ((i + j) % 3 && k < 90) { if (!occAt(i, j) && !(i === 6 && j === 11) && Math.hypot(i - 6, j - 11) > 1.5) { addBuilding(kinds[k % 7], i, j, 1 + (k % 5)); k++; } }
+      done = 5; padLvl = 6; missionIdx = 5; refreshRocket();
+      Object.assign(res, { parts: 9000, fuel: 9000, avionics: 900, habs: 50 });
+      playerPos.set(PAD_X - 3, 0, PAD_Z + 5);
+      if (launchParam('night') !== null) score = 150;
+      if (launchParam('stress') === 'launch') tryLaunch();
+      if (launchParam('stress') === 'fail') { tryLaunch(); launch.fail = true; launch.failAt = 4.8; }
+    }, 200);
+  }, 300);
+}
+
+// =============================================================================
+// THE FRAME, PART TWO: screens, rounds and the loop. Keep it.
+// =============================================================================
+$('best').textContent = best === null ? '—' : formatScore(best);
+
+function show(next) {
+  state = next;
+  for (const id of ['title', 'paused', 'over', 'help']) $(id).classList.toggle('show', id === next || (id === 'over' && next === 'won'));
+}
+
+function startRound() {
+  reset();
+  _stepPressed.clear();               // the key that started the round is not its first move
+  _stepClicks.clear();
+  show('playing');
+  sound(440, 0.12, 'square', 880);
+}
+
+function endRound(won, { title, detail } = {}) {
+  if (state !== 'playing') return;
+  // A first round that scored nothing sets no best worth cheering.
+  const isBest = BEST_IS === 'lower' ? won && (best === null || score < best) : score > (best ?? 0);
+  if (isBest) { best = score; saved.set('best', best); $('best').textContent = formatScore(best); }
+  $('over-title').textContent = title ?? (won ? 'YOU WIN' : 'GAME OVER');
+  $('over-detail').textContent = detail ?? `Score ${formatScore(score)}`;
+  $('over-best').textContent = isBest ? 'New best!' : '';
+  if (!FIXED_SEED) saved.remove('state');
+  show(won ? 'won' : 'over');
+  $('share').href = `https://x.com/intent/post?text=${encodeURIComponent(shareText())}`;
+}
+
+for (const line of document.querySelectorAll('.leave')) line.hidden = history.length <= 1;
+
+// The loop: keys → fixed-step simulation → draw → render. Game rules never run in draw.
+const STEP = 1 / 120, _clock = new THREE.Clock();
+let _accumulator = 0;
+
+function frame() {
+  const dt = Math.min(_clock.getDelta(), 0.1);       // a hidden window must not leap ahead
+
+  if (wasPressed('mute')) { _muted = !_muted; saved.set('muted', _muted); }
+  if (state === 'help') {
+    if (_pressed.size) show(_helpFrom);
+  } else if (wasPressed('help') && state !== 'playing') {
+    _helpFrom = state;
+    show('help');
+  } else if ((state === 'title' || state === 'over' || state === 'won') && wasPressed('pause') && history.length > 1) {
+    history.back();                                      // back to Game Vibes, which opened the game
+  } else if (state === 'title' || state === 'over' || state === 'won') {
+    const kept = typeof screenInput === 'function' && [..._pressed].some(code => screenInput(code));
+    if (!kept && (wasPressed('action') || wasClicked(0))) startRound();
+  } else if (state === 'paused') {
+    if (wasPressed('pause')) show('playing');
+    else if (wasPressed('leave') && history.length > 1) history.back();   // back to Game Vibes, mid-round
+  } else if (wasPressed('pause')) {
+    show('paused');
+  } else {
+    _accumulator += dt;
+    for (let steps = 0; _accumulator >= STEP && steps < 12 && state === 'playing'; steps++) {
+      _inStep = true;
+      update(STEP);
+      _inStep = false;
+      _stepPressed.clear();
+      _stepClicks.clear();
+      _accumulator -= STEP;
+    }
+  }
+  if (state !== 'playing') { _accumulator = 0; _stepPressed.clear(); _stepClicks.clear(); }
+  _pressed.clear();
+  _clicks.clear();
+
+  if (typeof draw === 'function') draw(dt, _accumulator / STEP);
+  $('score').textContent = formatScore(score);
+  shake = Math.max(0, shake - dt);
+  const shakeX = (Math.random() - 0.5) * shake, shakeY = (Math.random() - 0.5) * shake;
+  camera.position.x += shakeX;
+  camera.position.y += shakeY;
+  if (composer) composer.render(); else renderer.render(scene, camera);
+  camera.position.x -= shakeX;
+  camera.position.y -= shakeY;
+}
+
+build();
+if (typeof resized === 'function') resized();
+reset();
+renderer.setAnimationLoop(frame);
+</script>
+</body>
+</html>

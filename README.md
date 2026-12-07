@@ -1,0 +1,70 @@
+# Backyard to Mars
+
+**Play: https://rithul-07.github.io/backyard-to-mars/**
+
+A tiny 3D rocket tycoon that runs in the browser, on desktop or phone. Build a rocket company in your
+garage, fix your supply chain's bottleneck, and beat three rival companies to a colony on Mars.
+Your score is the time it took. The end screen has a **Post it on X** button that fills in a post
+with your time.
+
+## How it plays
+
+- **Chain:** Scrapyard → metal → Machine Shop → parts; Fuel Refinery → fuel. Later you unlock the
+  Avionics Lab, Mini Reactor and Hab Factory. Solar and reactors supply power.
+- **Bottleneck:** the HUD names what's holding your next launch back, and the hotbar flashes the
+  building that would fix it.
+- **Founder boost:** whatever you stand next to runs at double speed, so you keep walking to the
+  bottleneck.
+- **Neighbours:** buildings placed beside the right partner work faster (Shop by Scrapyards, Refinery
+  by Solar, Avionics by Shops, Habs by Avionics, Solar by Solar), up to +75%. The ghost turns blue
+  on a bonus tile.
+- **Research:** 8 permanent upgrades, such as Bulk Smelting, Better Welds and Reusable Boosters.
+- **Contracts:** clients offer cash for resources against a timer. Selling slows your launch, so you
+  have to choose.
+- **Launches:** six missions, from Sounding Rocket to Mars Colony Ship. Each shows its risk, and test
+  fire burns fuel to halve it. A failure explodes, and you salvage 40%.
+- **Race and events:** rivals advance on their own, and news events give you two-option choices.
+- **Daily challenge:** the same events, rival luck and launch rolls for everyone, plus a twist of the
+  day. Shared posts say "Daily #N".
+- **14 achievements**, a five-minute day/night cycle, music, and a cinematic camera that follows
+  each launch.
+
+## Controls
+
+| Keyboard | Touch | Action |
+|---|---|---|
+| WASD / arrows (Shift runs) | joystick | walk |
+| 1–7, then Space / click | tap the bar, then tap a tile | build |
+| E / click | tap a building twice | upgrade |
+| L | Launch | launch |
+| U · T · C · R · K | buttons | pad upgrade · test fire · mission · research · deliver contract |
+| Esc | Pause | pause |
+
+## Files
+
+| Path | What it is |
+|---|---|
+| `~/Games/vibes/backyard-to-mars/index.html` | The game (source of truth). Also plays in Omarchy's Game Vibes |
+| `build_web.py` | Builds `docs/` from the game: three.js from jsDelivr, share-card and SEO tags |
+| `docs/` | The hosted site (GitHub Pages serves this folder) |
+| `assets/og.png` | The 1200×630 share card shown when the link is posted on X |
+| `tests/test_build_web.py` | Tests for the build step |
+
+Update the live site after editing the game:
+
+```bash
+python3 build_web.py && git add -A && git commit -m "Update game" && git push
+```
+
+Run the tests with `uv run --with pytest pytest -q tests`.
+
+## Balance
+
+A scripted bot that never uses the founder boost or contracts reaches Mars in about 10–12 minutes.
+The leading rival finishes at about 14, so the race is close.
+
+## Debug
+
+`#debug` shows FPS and exposes `window.__g` (state, `step(seconds)`, build and launch helpers).
+`#debug&stress`, `&stress=launch`, `&stress=fail` and `&night` jump to a full late-game base.
+`#seed=1` replays the same run and never touches your save or achievements.
