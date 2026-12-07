@@ -271,6 +271,41 @@
   body.cartoon .pop { -webkit-text-stroke: 1px var(--edge); text-shadow: 0 3px 0 var(--edge); }
   body.cartoon #mob button.go { color: var(--edge); background: var(--gold); border: 3px solid var(--edge); }
   body.cartoon #knob { background: var(--gold); border: 3px solid var(--edge); }
+
+  /* ---------- short screens: a small itch.io frame, a phone on its side, a squat window ----------
+     Each piece of the HUD shrinks by --s from its own corner, so the layout keeps its shape and the world shows
+     between the pieces. Menus shrink too, and may grow taller before shrinking so they don't need to scroll. */
+  @media (orientation: landscape) and (max-height: 720px) { :root { --s: .84; } }
+  @media (orientation: landscape) and (max-height: 600px) { :root { --s: .7; } }
+  @media (orientation: landscape) and (max-height: 480px) { :root { --s: .58; } }
+  @media (orientation: landscape) and (max-height: 720px) {
+    #co { width: 300px; left: 10px; top: 10px; padding: 14px 16px; font-size: 14px; transform: scale(var(--s)); transform-origin: top left; }
+    #co-name { font-size: 16px; } #cash { font-size: 34px; } #m-name { font-size: 17px; }
+    .req { grid-template-columns: 70px 1fr 92px; gap: 8px; margin: 5px 0; font-size: inherit; } .req .n { font-size: 13px; }
+    #pad-row, #m-risk, #bottleneck { font-size: 13px; } #m-status { font-size: 14px; }
+    #side { width: 250px; right: 10px; top: 10px; gap: 10px; transform: scale(var(--s)); transform-origin: top right; }
+    #stock { display: block; }
+    #race, #contract { padding: 12px 14px; font-size: 13px; }
+    #race h3 { font-size: 12px; letter-spacing: 3px; }
+    #ticker { height: calc(36px * var(--s) + 4px); font-size: calc(14px * var(--s) + 2px); }
+    #bar { left: 50%; right: auto; bottom: calc(36px * var(--s) + 10px); padding: 0; overflow: visible; justify-content: center; transform: translateX(-50%) scale(var(--s)); transform-origin: bottom center; }
+    .slot { flex: none; width: 96px; font-size: 12px; padding: 8px 6px 7px; } .slot .ic { width: 26px; height: 26px; }
+    #goal, body.touch #goal, body.cartoon #goal { top: 10px; bottom: auto; font-size: 17px; padding: 10px 18px; max-width: calc(min(40vw, 100vw - 600px * var(--s) - 40px) / var(--s)); transform: translateX(-50%) scale(var(--s)); transform-origin: top center; }
+    #placing { bottom: calc(150px * var(--s)); transform: translateX(-50%) scale(var(--s)); transform-origin: bottom center; }
+    #event, body.touch #event { top: 10px; bottom: auto; width: 420px; transform: translateX(-50%) scale(var(--s)); transform-origin: top center; }
+    #ach { bottom: calc(56px * var(--s)); transform-origin: bottom right; }
+    #ach:not(.show) { transform: translateX(130%) scale(var(--s)); }
+    #ach.show { transform: scale(var(--s)); }
+    #away { transform: translateY(-50%) scale(var(--s)); transform-origin: right center; }
+    #banner { font-size: calc(46px * var(--s)); }
+    body.touch #joy { bottom: calc(110px * var(--s)); left: 10px; transform: scale(var(--s)); transform-origin: bottom left; }
+    body.touch #mob { bottom: calc(110px * var(--s)); right: 10px; transform: scale(var(--s)); transform-origin: bottom right; }
+    .screen > div, #board > div { transform: scale(var(--s)); max-height: calc(92vh / var(--s)); }
+    #title > div { transform-origin: left center; }
+  }
+  @media (orientation: landscape) and (max-height: 720px) and (max-width: 760px) {
+    #title > div { transform-origin: center; }
+  }
 </style>
 <!-- three.js 0.180 and its bloom passes, as one global THREE. Game Vibes keeps
      three.min.js beside the games, since a page opened from a file can load a
