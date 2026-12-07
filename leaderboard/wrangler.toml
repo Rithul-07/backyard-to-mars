@@ -1,0 +1,9 @@
+name = "backyard-to-mars-leaderboard"
+main = "src/worker.js"
+compatibility_date = "2026-12-01"
+
+# The D1 database (created with `npx wrangler d1 create backyard-to-mars`).
+[[d1_databases]]
+binding = "DB"
+database_name = "backyard-to-mars"
+database_id = "9153d6d6-6a64-4b4a-b7cb-601b80c342ae"

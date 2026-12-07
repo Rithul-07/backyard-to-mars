@@ -63,3 +63,10 @@ def test_build_copies_models_and_font(tmp_path, monkeypatch):
     assert (out / "models/city/Textures/colormap.png").is_file()
     assert (out / "fonts/Fredoka.ttf").is_file()
     assert (out / ".nojekyll").is_file()
+
+
+def test_leaderboard_url_is_injected_only_when_set():
+    assert "LEADERBOARD_URL" not in build_web.transform(SOURCE, "ICON")
+    out = build_web.transform(SOURCE, "ICON", "https://lb.example.workers.dev")
+    assert '<script>window.LEADERBOARD_URL = "https://lb.example.workers.dev";</script>' in out
+    assert out.index("window.LEADERBOARD_URL") < out.index("<script type=\"module\">")

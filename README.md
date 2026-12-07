@@ -68,6 +68,27 @@ python3 build_web.py && git add -A && git commit -m "Update game" && git push
 
 Run the tests with `uv run --with pytest pytest -q tests`.
 
+Make the itch.io upload (a zip with `index.html` at the top; the cover and screenshots are in `itch/`):
+
+```bash
+python3 build_web.py && rm -f itch/backyard-to-mars-itch.zip && (cd docs && zip -qr ../itch/backyard-to-mars-itch.zip . -x .nojekyll)
+```
+
+## Online leaderboard
+
+Wins post their time to a free Cloudflare Worker with a D1 (SQLite) database, in `leaderboard/`.
+There are two boards: today's daily challenge and all-time. Each browser gets a random player id, with no accounts.
+Test runs (`#seed`, `#debug`) never post. A free-play run that collected offline earnings stays off all-time.
+The Game Vibes copy never talks to a server: only the web build sets `LEADERBOARD_URL` (in `build_web.py`).
+`#lb=<url>` points any copy at another leaderboard, for testing.
+
+```bash
+cd leaderboard
+npm test                                                         # unit tests for the rules
+npx wrangler d1 execute backyard-to-mars --local --file=schema.sql && npm run dev   # local copy on :8787
+npx wrangler deploy                                              # ship a change to the Worker
+```
+
 ## Balance
 
 A scripted bot that never uses the founder boost or contracts reaches Mars in about 10–11.5 minutes.
