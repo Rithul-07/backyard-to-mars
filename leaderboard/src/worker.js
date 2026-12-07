@@ -38,11 +38,13 @@ async function submit(request, env) {
   if (v.error) return json({ error: v.error }, 400);
 
   const db = env.DB, ip = await ipHash(request, env.SALT ?? 'backyard-to-mars');
-  const recent = await db.prepare('SELECT COUNT(*) AS n FROM recent WHERE ip = ? AND at > ?').bind(ip, now - COOLDOWN_MS).first();
-  if (recent.n > 0) return json({ error: 'too many submissions, try again in a few seconds' }, 429);
+  // Check the cooldown and claim it in one statement, so two requests at the same moment can't both pass.
+  const claim = await db.prepare('INSERT INTO recent (ip, at) SELECT ?, ? WHERE NOT EXISTS (SELECT 1 FROM recent WHERE ip = ? AND at > ?)')
+    .bind(ip, now, ip, now - COOLDOWN_MS).run();
+  if (claim.meta.changes === 0) return json({ error: 'too many submissions, try again in a few seconds' }, 429);
 
   const ranks = {};
-  const writes = [db.prepare('INSERT INTO recent (ip, at) VALUES (?, ?)').bind(ip, now), db.prepare('DELETE FROM recent WHERE at < ?').bind(now - 3600_000)];
+  const writes = [db.prepare('DELETE FROM recent WHERE at < ?').bind(now - 3600_000)];
   for (const board of v.boards) {
     // keep each player's best time on each board; a slower run changes nothing but the name
     writes.push(db.prepare(`INSERT INTO scores (board, pid, name, time, look, at) VALUES (?, ?, ?, ?, ?, ?)

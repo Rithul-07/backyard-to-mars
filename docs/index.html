@@ -2848,9 +2848,11 @@ function shareText() {
 }
 
 // ---------- the online leaderboard ----------
-// Only the hosted web copy has one: its build sets window.LEADERBOARD_URL (#lb=<url> overrides it, for testing).
+// Only the hosted web copy has one: its build sets window.LEADERBOARD_URL. #lb=<url> overrides it for testing,
+// but only with a server on this machine, so a crafted link can't send a player's id somewhere else.
 // The Game Vibes copy never talks to a server. Seeded and debug runs never send a time.
-const LB_URL = (launchParam('lb') ?? globalThis.LEADERBOARD_URL ?? '').replace(/\/$/, '') || null;
+const LB_TEST = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/?$/.test(launchParam('lb') ?? '') ? launchParam('lb') : null;
+const LB_URL = (LB_TEST ?? globalThis.LEADERBOARD_URL ?? '').replace(/\/$/, '') || null;
 const LB_SEND = !!LB_URL && !FIXED_SEED && launchParam('debug') === null;
 if (LB_URL) document.body.classList.add('lb');
 function playerId() {
