@@ -383,7 +383,7 @@
   <div class="modes"><button id="play-btn" class="btn big">Play</button><button id="daily-btn" class="btn alt">Daily challenge</button><button id="board-btn" class="btn alt lbonly">Leaderboard</button></div>
   <p id="daily-line" class="dim"></p>
   <div class="name-row"><div class="dim" style="margin-bottom:6px">Name your company</div><input id="co-input" maxlength="22" spellcheck="false" autocomplete="off"></div>
-  <div class="look-row"><span class="dim">Founder</span><span id="looks"></span></div>
+  <div class="look-row"><span class="dim">Founder</span><span id="looks" role="group" aria-label="Founder colour"></span></div>
   <p class="konly"><span class="key">WASD</span> walk · <span class="key">1–7</span> build · <span class="key">E</span> upgrade · <span class="key">L</span> launch · <span class="key">R</span> research</p>
   <p class="tonly">Joystick to walk · tap the bar to build · tap a building twice to upgrade</p>
   <p id="title-go" class="konly"><span class="key">Space</span> to start</p>
@@ -1524,10 +1524,15 @@ function buildTown() {
 
 // The founder, in Kenney's character where the kit loaded, keeping the ring that marks them.
 const LOOKS = ['accent', 'blue', 'green', 'magenta', 'red', 'yellow'];
+// what each swatch is called: the accent is orange on the web, but follows the desktop theme in Game Vibes
+const LOOK_NAMES = { accent: CARTOON ? 'Orange' : 'Accent', blue: 'Blue', green: 'Green', magenta: 'Purple', red: 'Red', yellow: 'Yellow' };
 function applyLook() {
   const c = pc(look);
   for (const m of lookMats) m.color.copy(c);
-  for (const b of document.querySelectorAll('.look')) b.classList.toggle('on', b.dataset.look === look);
+  for (const b of document.querySelectorAll('.look')) {
+    b.classList.toggle('on', b.dataset.look === look);
+    b.setAttribute('aria-pressed', String(b.dataset.look === look));   // tells a screen reader which one is chosen
+  }
 }
 
 // ---------- world building, once ----------
@@ -1673,7 +1678,9 @@ function build() {
   look = saved.get('look', 'accent'); if (!LOOKS.includes(look)) look = 'accent';
   for (const key of LOOKS) {
     const b = document.createElement('button');
-    b.className = 'look'; b.dataset.look = key; b.style.background = PALETTE[key]; b.title = 'Founder colour';
+    b.className = 'look'; b.dataset.look = key; b.style.background = PALETTE[key]; b.type = 'button';
+    b.title = LOOK_NAMES[key]; b.setAttribute('aria-label', LOOK_NAMES[key]);
+    b.addEventListener('keydown', e => { if (e.code === 'Space' || e.code === 'Enter') e.stopPropagation(); });   // picks the colour instead of starting the game
     b.addEventListener('click', () => { look = key; if (!FIXED_SEED) saved.set('look', look); applyLook(); sound(660, 0.08, 'triangle', 990, 0.06); });
     $('looks').append(b);
   }
