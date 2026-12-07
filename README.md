@@ -74,6 +74,14 @@ Make the itch.io upload (a zip with `index.html` at the top; the cover and scree
 python3 build_web.py && rm -f itch/backyard-to-mars-itch.zip && (cd docs && zip -qr ../itch/backyard-to-mars-itch.zip . -x .nojekyll)
 ```
 
+## The plot, the pad and the founder
+
+The plot is 18×18 tiles. Saves from the old 14×14 plot (save `v` 1) move into it on load: tile (i, j) becomes
+(i + 2, j + 4), so the HQ stays put and nothing lands on the bigger 3×3 launch pad.
+The pad picks up kit as it's upgraded: fuel tanks (Lv 2), a water tower (3), more floodlights (4),
+lightning masts (5) and the company flag (6).
+The founder is an original chibi character (hoodie in the founder colour, headset, mini jetpack), drawn in code.
+
 ## Online leaderboard
 
 Wins post their time to a free Cloudflare Worker with a D1 (SQLite) database, in `leaderboard/`.

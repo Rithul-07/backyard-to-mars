@@ -638,10 +638,14 @@ let _helpFrom = 'title';
 // =============================================================================
 
 // ---------- the map ----------
-const TILE = 2, GRID = 14, HALF = GRID * TILE / 2;           // plot runs -14..14 on x and z
-const PAD = { i: 10, j: 1 };                                 // the pad covers tiles 10–11 × 1–2
-const PAD_X = -HALF + TILE * (PAD.i + 1), PAD_Z = -HALF + TILE * (PAD.j + 1), PAD_TOP = 0.25;
-const HQ = { i: 5, j: 10 };
+const TILE = 2, GRID = 18, HALF = GRID * TILE / 2;           // plot runs -18..18 on x and z
+const PAD_SIZE = 3, PAD = { i: 13, j: 1 };                   // the pad covers tiles 13–15 × 1–3
+const PAD_X = -HALF + TILE * (PAD.i + PAD_SIZE / 2), PAD_Z = -HALF + TILE * (PAD.j + PAD_SIZE / 2);
+const PAD_HALF = PAD_SIZE * TILE / 2, PAD_TOP = 0.55;        // the rocket stands on the launch mount, PAD_TOP up
+const HQ = { i: 7, j: 14 };
+// Saves from before v2 come from the 14×14 plot. Its tile (i, j) is tile (i + 2, j + 4) here: the same x, 4 further
+// south, so the old plot sits inside the new one with the HQ where it was, and the bigger pad in rows it never used.
+const SAVE_V = 2, OLD_PLOT = { di: 2, dj: 4, dz: 8 };
 
 // ---------- the economy ----------
 // Output of a building grows with level; upgrades are the vertical choice, more buildings the horizontal.
@@ -1056,26 +1060,118 @@ function makeHQ() {
   return g;
 }
 
+// The launch pad: a 6×6 slab with hazard edges, a flame trench and a raised mount, a service tower with a crew arm
+// that swings away at lift-off, and kit that turns up as the pad is upgraded (userData.extras: [level, object]).
+function hazardTexture() {
+  return canvasTex(256, 32, (g, w, h) => {
+    g.fillStyle = css(pc('yellow')); g.fillRect(0, 0, w, h);
+    g.fillStyle = css(tint('muted', -0.6));
+    for (let x = -h; x < w + h; x += 32) { g.beginPath(); g.moveTo(x, h); g.lineTo(x + 16, h); g.lineTo(x + 16 + h, 0); g.lineTo(x + h, 0); g.fill(); }
+  });
+}
+function padPaint() {
+  return canvasTex(512, 512, (g, w) => {
+    g.fillStyle = css(COL.concrete); g.fillRect(0, 0, w, w);
+    for (let k = 0; k < 900; k++) { g.fillStyle = `rgba(0,0,0,${0.015 + Math.random() * 0.03})`; g.fillRect(Math.random() * w, Math.random() * w, 2 + Math.random() * 5, 2 + Math.random() * 5); }
+    g.strokeStyle = 'rgba(0,0,0,.08)'; g.lineWidth = 3;                     // expansion joints
+    for (const k of [1, 2, 3]) { g.beginPath(); g.moveTo(k * w / 4, 0); g.lineTo(k * w / 4, w); g.moveTo(0, k * w / 4); g.lineTo(w, k * w / 4); g.stroke(); }
+    g.strokeStyle = css(pc('yellow')); g.lineWidth = 10;                    // the painted circle round the mount
+    g.beginPath(); g.arc(w / 2, w / 2, w * 0.33, 0, Math.PI * 2); g.stroke();
+    g.setLineDash([26, 18]); g.lineWidth = 6; g.strokeStyle = 'rgba(255,255,255,.75)';
+    g.beginPath(); g.arc(w / 2, w / 2, w * 0.4, 0, Math.PI * 2); g.stroke();
+  });
+}
 function makePad() {
-  const g = new THREE.Group();
-  box(3.9, PAD_TOP, 3.9, COL.concrete, 0, 0, 0, g);
-  box(3.92, 0.04, 0.16, 'yellow', 0, PAD_TOP - 0.03, 1.88, g);
-  box(3.92, 0.04, 0.16, 'yellow', 0, PAD_TOP - 0.03, -1.88, g);
-  box(0.8, 0.02, 3.9, COL.dark, 0, PAD_TOP, 0, g);
-  const ring = mesh(new THREE.RingGeometry(0.9, 1.05, 32), mat('yellow'), 0, PAD_TOP + 0.015, 0, g);
-  ring.rotation.x = -Math.PI / 2;
-  // the service tower: a lattice of thin legs and cross bars
-  padTower = new THREE.Group(); padTower.position.set(-1.35, PAD_TOP, -1.2); g.add(padTower);
-  const red = mixc('red', 'muted', 0.25);
-  for (const [x, z] of [[-0.25, -0.25], [0.25, -0.25], [-0.25, 0.25], [0.25, 0.25]]) cyl(0.04, 0.04, 13, red, x, 0, z, padTower, 6);
-  for (let y = 0.8; y < 13; y += 0.9) { box(0.56, 0.05, 0.05, red, 0, y, 0.25, padTower); box(0.56, 0.05, 0.05, red, 0, y, -0.25, padTower); box(0.05, 0.05, 0.56, red, 0.25, y, 0, padTower); box(0.05, 0.05, 0.56, red, -0.25, y, 0, padTower); }
-  const beacon = mesh(new THREE.SphereGeometry(0.1, 8, 6), new THREE.MeshBasicMaterial({ color: pc('red') }), 0, 13.1, 0, padTower);
+  const g = new THREE.Group(), S = PAD_HALF * 2 - 0.1, extras = [];
+  const slabTop = 0.3;
+  mesh(new THREE.BoxGeometry(S, slabTop, S), [mat(COL.concrete), mat(COL.concrete), new THREE.MeshStandardMaterial({ map: padPaint(), roughness: 0.9 }), mat(COL.concrete), mat(COL.concrete), mat(COL.concrete)], 0, slabTop / 2, 0, g);
+  const hz = new THREE.MeshStandardMaterial({ map: hazardTexture(), roughness: 0.7 });
+  hz.map.wrapS = THREE.RepeatWrapping; hz.map.repeat.set(3, 1);
+  const edgeGeo = new THREE.BoxGeometry(S + 0.1, 0.1, 0.22);
+  for (const [x, z, rot] of [[0, S / 2, 0], [0, -S / 2, 0], [S / 2, 0, Math.PI / 2], [-S / 2, 0, Math.PI / 2]]) {
+    const m = new THREE.Mesh(edgeGeo, hz); m.position.set(x, slabTop + 0.02, z); m.rotation.y = rot; m.receiveShadow = true; g.add(m);
+  }
+  // the flame trench: grating running from the mount to the back edge, with a deflector at the end
+  const trench = mat(tint('muted', -0.55), { roughness: 0.6, metalness: 0.4 });
+  mesh(new THREE.BoxGeometry(1.1, 0.04, S / 2), trench, 0, slabTop + 0.005, -S / 4, g);
+  for (let z = -0.6; z > -S / 2; z -= 0.3) box(1.1, 0.03, 0.05, COL.steel, 0, slabTop, z, g);
+  const defl = mesh(new THREE.BoxGeometry(1.3, 0.5, 0.2), trench, 0, slabTop + 0.12, -S / 2 + 0.25, g); defl.rotation.x = -0.6;
+  // the launch mount: an octagonal steel table the rocket stands on, with four hold-down clamps
+  cyl(1.2, 1.45, PAD_TOP - slabTop, tint(COL.steel, -0.1), 0, slabTop, 0, g, 8);
+  const rim = mesh(new THREE.TorusGeometry(1.05, 0.06, 6, 32), mat('yellow'), 0, PAD_TOP + 0.01, 0, g); rim.rotation.x = Math.PI / 2;
+  mesh(new THREE.CircleGeometry(0.75, 24), trench, 0, PAD_TOP + 0.005, 0, g).rotation.x = -Math.PI / 2;
+  for (let k = 0; k < 4; k++) {
+    const a = k * Math.PI / 2, c = box(0.22, 0.28, 0.16, COL.dark, Math.cos(a) * 1.28, PAD_TOP, Math.sin(a) * 1.28, g);
+    c.rotation.y = -a;
+  }
+  // the service tower in the back corner: a braced lattice with platforms, a crew arm and a lightning mast
+  const red = mixc('red', 'muted', 0.15), white = tint(COL.paper, 0.2);
+  padTower = new THREE.Group(); padTower.position.set(-PAD_HALF + 0.85, slabTop, -PAD_HALF + 0.85); padTower.rotation.y = -Math.PI / 4; g.add(padTower);
+  const L = 0.32;
+  for (const [x, z] of [[-L, -L], [L, -L], [-L, L], [L, L]]) box(0.09, 13, 0.09, red, x, 0, z, padTower);
+  const brace = new THREE.BoxGeometry(0.04, 1.1, 0.04), braceMat = mat(red);
+  for (let y = 0; y < 13; y += 1) {
+    const band = (y / 2 | 0) % 2 ? white : red;
+    for (const [x, z, ry] of [[0, L, 0], [0, -L, 0], [L, 0, Math.PI / 2], [-L, 0, Math.PI / 2]]) {
+      box(L * 2 + 0.08, 0.06, 0.06, band, x, y + 0.95, z, padTower).rotation.y = ry;
+      for (const sgn of [-1, 1]) { const m = mesh(brace, braceMat, x, y + 0.5, z, padTower); m.rotation.set(0, ry, sgn * 0.62); m.castShadow = false; }
+    }
+    if (y % 3 === 2) box(L * 2 + 0.3, 0.05, L * 2 + 0.3, COL.steel, 0, y + 1, 0, padTower);   // a work platform
+  }
+  cyl(0.025, 0.025, 1.6, COL.steel, 0, 13, 0, padTower, 6);
+  const beacon = mesh(new THREE.SphereGeometry(0.12, 10, 8), new THREE.MeshBasicMaterial({ color: pc('red') }), 0, 14.7, 0, padTower);
   padTower.userData.beacon = beacon;
   padArm = new THREE.Group(); padTower.add(padArm);
-  box(1.25, 0.12, 0.14, COL.steel, 0.65, -0.06, 0, padArm);
-  // floodlights
-  for (const [x, z] of [[1.7, 1.7], [1.7, -1.7]]) { cyl(0.04, 0.04, 2.2, COL.steel, x, PAD_TOP, z, g, 6); box(0.3, 0.2, 0.08, COL.paper, x, PAD_TOP + 2.2, z, g).material = mat(COL.paper, { emissive: pc('yellow'), emissiveIntensity: 0.6 }); }
+  const armLen = Math.hypot(PAD_HALF - 0.85, PAD_HALF - 0.85) - 0.95;
+  box(armLen, 0.14, 0.34, COL.steel, L + armLen / 2, -0.07, 0, padArm);
+  box(armLen, 0.32, 0.04, red, L + armLen / 2, 0.06, 0.16, padArm); box(armLen, 0.32, 0.04, red, L + armLen / 2, 0.06, -0.16, padArm);
+  box(0.4, 0.45, 0.46, white, L + armLen - 0.1, -0.07, 0, padArm);                                         // the white room
+  // floodlight masts on the front corners
+  const lamp = mat(COL.paper, { emissive: pc('yellow'), emissiveIntensity: 0.7 }), pole = tint(COL.steel, DARK ? 0.1 : 0.45);
+  const lightMast = (x, z) => {
+    const m = new THREE.Group(); m.position.set(x, slabTop, z); g.add(m);
+    cyl(0.05, 0.07, 3.6, pole, 0, 0, 0, m, 6);
+    for (const dx of [-0.18, 0.18]) { const p = mesh(new THREE.BoxGeometry(0.3, 0.22, 0.1), lamp, dx, 3.7, 0, m); p.lookAt(-x * 10, -6, -z * 10); }
+    return m;
+  };
+  lightMast(PAD_HALF - 0.3, PAD_HALF - 0.3); lightMast(-PAD_HALF + 0.3, PAD_HALF - 0.3);
+  // level 2: fuel tanks piped to the mount
+  const tanks = new THREE.Group(); g.add(tanks); extras.push([2, tanks]);
+  for (const x of [PAD_HALF - 0.95, PAD_HALF - 0.35]) {
+    const t = mesh(new THREE.CapsuleGeometry(0.26, 1.3, 6, 16), mat(white, { roughness: 0.35, metalness: 0.2 }), x, slabTop + 0.4, 1.0, tanks); t.rotation.x = Math.PI / 2;
+    box(0.32, 0.14, 0.12, COL.dark, x, slabTop, 0.55, tanks); box(0.32, 0.14, 0.12, COL.dark, x, slabTop, 1.45, tanks);
+    const band = mesh(new THREE.CylinderGeometry(0.27, 0.27, 0.12, 16), mat(pc('cyan')), x, slabTop + 0.4, 1.0, tanks); band.rotation.x = Math.PI / 2;
+  }
+  const pipe = mesh(new THREE.CylinderGeometry(0.05, 0.05, PAD_HALF - 1.6, 8), mat(COL.steel), (PAD_HALF + 1.2) / 2 - 0.2, slabTop + 0.1, 0.35, tanks); pipe.rotation.z = Math.PI / 2;
+  // level 3: a water tower for the sound-suppression deluge
+  const water = new THREE.Group(); water.position.set(PAD_HALF - 0.75, slabTop, -PAD_HALF + 0.75); g.add(water); extras.push([3, water]);
+  for (const [x, z] of [[-0.3, -0.3], [0.3, -0.3], [-0.3, 0.3], [0.3, 0.3]]) cyl(0.04, 0.05, 2.6, COL.steel, x, 0, z, water, 6);
+  mesh(new THREE.SphereGeometry(0.62, 18, 14), mat(white, { roughness: 0.4 }), 0, 3.05, 0, water);
+  mesh(new THREE.CylinderGeometry(0.63, 0.63, 0.14, 18), mat(pc('blue')), 0, 3.05, 0, water);
+  // level 4: two more floodlights on the back corners
+  const backLights = new THREE.Group(); g.add(backLights); extras.push([4, backLights]);
+  backLights.add(lightMast(-PAD_HALF + 0.3, 0.6)); backLights.add(lightMast(PAD_HALF - 0.3, -0.9));
+  // level 5: lightning masts, taller than any rocket
+  const masts = new THREE.Group(); g.add(masts); extras.push([5, masts]);
+  for (const [x, z] of [[-PAD_HALF + 0.35, PAD_HALF - 1.3], [PAD_HALF - 1.6, -PAD_HALF + 0.3]]) {
+    cyl(0.05, 0.11, 15, pole, x, slabTop, z, masts, 6);
+    mesh(new THREE.SphereGeometry(0.08, 8, 6), new THREE.MeshBasicMaterial({ color: pc('red') }), x, slabTop + 15.1, z, masts);
+  }
+  // level 6: the company's flag flies over the pad
+  const flag = new THREE.Group(); flag.position.set(-1.2, slabTop, PAD_HALF - 0.3); g.add(flag); extras.push([6, flag]);
+  cyl(0.035, 0.035, 4.2, pole, 0, 0, 0, flag, 6);
+  const cloth = mesh(new THREE.PlaneGeometry(1.1, 0.7, 8, 1), new THREE.MeshStandardMaterial({ color: pc('accent'), side: THREE.DoubleSide, roughness: 0.8 }), 0.56, 3.8, 0, flag);
+  lookMats.push(cloth.material);
+  g.userData = { extras, cloth };
   return g;
+}
+// Show the pad kit for the pad's level; the title's diorama shows it all.
+function drawPad(t) {
+  const lvl = state === 'title' ? 6 : padLvl ?? 1;
+  for (const [need, o] of padGroup.userData.extras) o.visible = lvl >= need;
+  const pos = padGroup.userData.cloth.geometry.attributes.position;
+  for (let k = 0; k < pos.count; k++) { const x = pos.getX(k) + 0.55; pos.setZ(k, Math.sin(t * 5 - x * 4) * 0.08 * x); }
+  pos.needsUpdate = true;
 }
 
 // The rocket on the pad assembles from the bottom up as the stockpile fills.
@@ -1121,24 +1217,81 @@ function makeRocket(tier) {
   return g;
 }
 
+// The founder: an original chibi character – a big head with a swoop of hair, a hoodie in the founder colour with a
+// rocket on the chest, a headset, sneakers, and a tiny jetpack that puffs flame while walking. Faces +z.
+const playerArms = [];
+let playerHead = null, playerFlames = [];
+function rocketBadge() {
+  return canvasTex(64, 64, g => {
+    g.fillStyle = '#ffffff';
+    g.beginPath(); g.moveTo(32, 6); g.quadraticCurveTo(46, 22, 42, 44); g.lineTo(22, 44); g.quadraticCurveTo(18, 22, 32, 6); g.fill();
+    g.beginPath(); g.moveTo(22, 34); g.lineTo(12, 50); g.lineTo(23, 44); g.fill();
+    g.beginPath(); g.moveTo(42, 34); g.lineTo(52, 50); g.lineTo(41, 44); g.fill();
+    g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.arc(32, 24, 5, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#ffc43d'; g.beginPath(); g.moveTo(25, 46); g.lineTo(32, 60); g.lineTo(39, 46); g.fill();
+  });
+}
 function makePlayer() {
   const g = new THREE.Group();
-  const suit = new THREE.MeshStandardMaterial({ color: pc('accent'), roughness: 0.6 });
-  lookMats.push(suit);
-  const skin = mat(mixc('orange', 'yellow', 0.5).lerp(WHITE, 0.35), { roughness: 0.7 });
-  const body = mesh(new THREE.CapsuleGeometry(0.3, 0.42, 6, 14), suit, 0, 0.72, 0, g);
-  body.scale.set(1, 1, 0.85);
-  mesh(new THREE.SphereGeometry(0.27, 18, 14), skin, 0, 1.3, 0, g);
-  const hat = mesh(new THREE.SphereGeometry(0.29, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), mat(pc('yellow'), { roughness: 0.4 }), 0, 1.36, 0, g);
-  hat.scale.y = 0.85;
-  mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.04, 18), mat(pc('yellow')), 0, 1.37, 0.05, g);
-  for (const x of [-0.1, 0.1]) mesh(new THREE.SphereGeometry(0.04, 8, 6), mat(COL.dark), x, 1.3, 0.24, g);
-  box(0.36, 0.42, 0.18, tint('muted', DARK ? 0.2 : 0), 0, 0.55, -0.3, g);       // a little jetpack, for flavour
-  for (const x of [-0.12, 0.12]) cyl(0.06, 0.08, 0.12, COL.dark, x, 0.43, -0.3, g, 8);
-  for (const x of [-0.13, 0.13]) {
-    const leg = new THREE.Group(); leg.position.set(x, 0.38, 0); g.add(leg);
-    mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.36, 8), mat(COL.dark), 0, -0.18, 0, leg);
+  const hoodie = new THREE.MeshStandardMaterial({ color: pc('accent'), roughness: 0.75 });
+  lookMats.push(hoodie);
+  const skinC = CARTOON ? new THREE.Color('#ffd2b0') : mixc('orange', 'yellow', 0.5).lerp(WHITE, 0.45);
+  const skin = mat(skinC, { roughness: 0.75, emissive: skinC, emissiveIntensity: 0.18 });
+  const jeans = mat(CARTOON ? new THREE.Color('#3f5f8f') : mixc('blue', 'muted', 0.5), { roughness: 0.85 });
+  const shoe = mat(tint(COL.paper, 0.4), { roughness: 0.6 });
+  const hairC = CARTOON ? new THREE.Color('#5b3a24') : tint(mixc('orange', 'foreground', 0.75), -0.35);
+  const hair = mat(hairC, { roughness: 0.65 }), dark = mat(tint('muted', -0.6), { roughness: 0.5 });
+  // legs swing from the hips
+  for (const x of [-0.11, 0.11]) {
+    const leg = new THREE.Group(); leg.position.set(x, 0.36, 0); g.add(leg);
+    mesh(new THREE.CapsuleGeometry(0.075, 0.2, 4, 10), jeans, 0, -0.16, 0, leg);
+    const sneaker = mesh(new THREE.CapsuleGeometry(0.075, 0.13, 4, 10), shoe, 0, -0.32, 0.04, leg); sneaker.rotation.x = Math.PI / 2;
+    sneaker.scale.set(1.15, 1, 0.75);
     playerLegs.push(leg);
+  }
+  // the hoodie, its pocket, strings and rocket badge
+  const body = mesh(new THREE.CapsuleGeometry(0.25, 0.22, 6, 16), hoodie, 0, 0.62, 0, g); body.scale.set(1, 1, 0.82);
+  box(0.26, 0.1, 0.03, tint(pc('accent'), -0.2), 0, 0.47, 0.19, g).material = hoodie;
+  const hood = mesh(new THREE.TorusGeometry(0.17, 0.07, 8, 18), hoodie, 0, 0.86, -0.04, g); hood.rotation.x = Math.PI / 2 - 0.25;
+  for (const x of [-0.05, 0.05]) cyl(0.009, 0.009, 0.14, tint(COL.paper, 0.4), x, 0.66, 0.205, g, 5);
+  const badge = mesh(new THREE.PlaneGeometry(0.15, 0.15), new THREE.MeshBasicMaterial({ map: rocketBadge(), transparent: true, depthWrite: false }), 0.1, 0.66, 0.212, g);
+  badge.castShadow = false; badge.rotation.y = 0.15;
+  // arms swing from the shoulders
+  for (const sgn of [-1, 1]) {
+    const arm = new THREE.Group(); arm.position.set(sgn * 0.27, 0.78, 0); arm.rotation.z = sgn * 0.18; g.add(arm);
+    mesh(new THREE.CapsuleGeometry(0.07, 0.2, 4, 10), hoodie, 0, -0.14, 0, arm);
+    mesh(new THREE.SphereGeometry(0.065, 10, 8), skin, 0, -0.3, 0, arm);
+    playerArms.push(arm);
+  }
+  // the big head: face, hair, headset
+  const head = new THREE.Group(); head.position.set(0, 0.86, 0); g.add(head); playerHead = head;
+  mesh(new THREE.SphereGeometry(0.34, 24, 18), skin, 0, 0.32, 0, head).scale.set(1, 0.95, 0.95);
+  for (const sgn of [-1, 1]) {
+    const eye = mesh(new THREE.SphereGeometry(0.05, 12, 10), dark, sgn * 0.12, 0.33, 0.29, head); eye.scale.set(0.85, 1.15, 0.6);
+    mesh(new THREE.SphereGeometry(0.016, 6, 5), new THREE.MeshBasicMaterial({ color: WHITE }), sgn * 0.12 + 0.015, 0.355, 0.32, head);
+    const brow = box(0.09, 0.02, 0.02, hairC, sgn * 0.12, 0.42, 0.3, head); brow.rotation.z = -sgn * 0.12;
+    const cheek = mesh(new THREE.CircleGeometry(0.045, 14), new THREE.MeshBasicMaterial({ color: mixc('red', 'background', 0.45), transparent: true, opacity: 0.7, depthWrite: false }), sgn * 0.2, 0.25, 0.283, head);
+    cheek.rotation.y = sgn * 0.6; cheek.castShadow = false;
+    mesh(new THREE.SphereGeometry(0.06, 10, 8), skin, sgn * 0.33, 0.3, 0, head);                         // ears
+  }
+  const smile = mesh(new THREE.TorusGeometry(0.06, 0.013, 6, 14, Math.PI), dark, 0, 0.24, 0.3, head); smile.rotation.z = Math.PI;
+  const cap = mesh(new THREE.SphereGeometry(0.355, 24, 14, 0, Math.PI * 2, 0, Math.PI * 0.52), hair, 0, 0.33, -0.02, head);
+  cap.rotation.x = -0.22;
+  const fringe = mesh(new THREE.SphereGeometry(0.16, 16, 10), hair, 0.07, 0.53, 0.22, head);                // a fringe swept to one side
+  fringe.scale.set(1.55, 0.5, 0.75); fringe.rotation.set(0.5, 0, -0.3);
+  mesh(new THREE.TorusGeometry(0.37, 0.022, 6, 24, Math.PI), dark, 0, 0.33, -0.02, head);                // headset band
+  for (const sgn of [-1, 1]) { const cup = mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.06, 14), dark, sgn * 0.37, 0.31, 0, head); cup.rotation.z = Math.PI / 2; }
+  const ear = new THREE.Vector3(0.38, 0.3, 0.02), mouth = new THREE.Vector3(0.15, 0.2, 0.29), along = mouth.clone().sub(ear);
+  const boom = mesh(new THREE.CylinderGeometry(0.012, 0.012, along.length(), 5), dark, 0, 0, 0, head);   // the mic, ear to mouth
+  boom.position.copy(ear).addScaledVector(along, 0.5); boom.quaternion.setFromUnitVectors(Y_AXIS, along.clone().normalize());
+  mesh(new THREE.SphereGeometry(0.022, 8, 6), dark, mouth.x, mouth.y, mouth.z, head);
+  // the tiny jetpack
+  for (const x of [-0.09, 0.09]) {
+    cyl(0.07, 0.07, 0.3, tint(COL.paper, 0.3), x, 0.5, -0.24, g, 12);
+    mesh(new THREE.SphereGeometry(0.07, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat(pc('accent')), x, 0.8, -0.24, g);
+    cyl(0.04, 0.06, 0.06, COL.dark, x, 0.44, -0.24, g, 8);
+    const flame = mesh(new THREE.ConeGeometry(0.05, 0.18, 8), new THREE.MeshBasicMaterial({ color: pc('orange'), transparent: true, opacity: 0.9 }), x, 0.35, -0.24, g);
+    flame.rotation.x = Math.PI; flame.castShadow = false; playerFlames.push(flame);
   }
   const ring = mesh(new THREE.RingGeometry(0.5, 0.62, 32), new THREE.MeshBasicMaterial({ color: pc('accent'), transparent: true, opacity: 0.8 }), 0, 0.03, 0, g);
   ring.rotation.x = -Math.PI / 2; ring.castShadow = false; ring.userData.ring = true;
@@ -1198,7 +1351,7 @@ const LOTS = [];                      // [x, z, rotY]: where houses go, nearest 
   for (let x = -58; x <= 58; x += 5.5) {
     if (Math.abs(Math.abs(x) - AVE_X) < 4.6) continue;
     if (Math.abs(x) > 9) LOTS.push([x, ROAD_Z + 4.6, Math.PI]);               // across the road (a park in the middle)
-    if (Math.abs(x) > 19) LOTS.push([x, ROAD_Z - 4.6, 0]);                    // beside the plot, outside its fence
+    if (Math.abs(x) > HALF + 5) LOTS.push([x, ROAD_Z - 4.6, 0]);              // beside the plot, outside its fence
     if (Math.abs(x) > 9) LOTS.push([x, ROAD2_Z - 4.6, 0]);
     LOTS.push([x, ROAD2_Z + 4.6, Math.PI]);
   }
@@ -1214,7 +1367,7 @@ const WALKS = [                       // sidewalks the townsfolk stroll along, b
 ];
 const LANES = [[ROAD_Z - 1, 1], [ROAD_Z + 1, -1], [ROAD2_Z - 1, 1], [ROAD2_Z + 1, -1]];   // [z, direction along x]
 const houses = [], walkers = [], cars = [], coinViz = [], lookMats = [];
-let playerKit = null, townShown = 0;
+let townShown = 0;
 
 function makeHouse(k) {
   const g = new THREE.Group();
@@ -1335,17 +1488,6 @@ function buildTown() {
 }
 
 // The founder, in Kenney's character where the kit loaded, keeping the ring that marks them.
-function setupKitPlayer() {
-  const kit = kitClone('person', 1.45);
-  if (!kit) return;
-  for (const c of player.children) if (!c.userData.ring) c.visible = false;
-  kit.position.y = -new THREE.Box3().setFromObject(kit).min.y; player.add(kit);
-  kit.getObjectByName('torso')?.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.map = null; lookMats.push(o.material); } });
-  const mixer = new THREE.AnimationMixer(kit), clips = KIT.person.animations;
-  playerKit = { kit, mixer, walk: mixer.clipAction(THREE.AnimationClip.findByName(clips, 'walk')), idle: mixer.clipAction(THREE.AnimationClip.findByName(clips, 'idle')), moving: false };
-  playerKit.idle.play();
-}
-
 const LOOKS = ['accent', 'blue', 'green', 'magenta', 'red', 'yellow'];
 function applyLook() {
   const c = pc(look);
@@ -1446,7 +1588,6 @@ function build() {
   padGroup = makePad(); padGroup.position.set(PAD_X, 0, PAD_Z); scene.add(padGroup);
   hqGroup.userData.kind = 'hq'; padGroup.userData.kind = 'pad';
   player = makePlayer(); player.scale.setScalar(1.25); scene.add(player);
-  setupKitPlayer();
   world = new THREE.Group(); scene.add(world);
 
   // the placement ghost and the founder's boost rings
@@ -1605,7 +1746,7 @@ function clearWorld() {
   fx.length = 0;
   for (const el of document.querySelectorAll('.pop')) el.remove();
   occ = new Array(GRID * GRID).fill(null);
-  for (let i = PAD.i; i < PAD.i + 2; i++) for (let j = PAD.j; j < PAD.j + 2; j++) occ[j * GRID + i] = 'pad';
+  for (let i = PAD.i; i < PAD.i + PAD_SIZE; i++) for (let j = PAD.j; j < PAD.j + PAD_SIZE; j++) occ[j * GRID + i] = 'pad';
   occ[HQ.j * GRID + HQ.i] = 'hq';
 }
 
@@ -1673,7 +1814,7 @@ function newGame() {
 
 function snapshot() {
   return {
-    v: 1, cash, res, padLvl, done, missionIdx, hype, riskMod, testFired, scrubUntil, brownoutUntil, eventTimer, newsTimer, rivalNewsTimer,
+    v: SAVE_V, cash, res, padLvl, done, missionIdx, hype, riskMod, testFired, scrubUntil, brownoutUntil, eventTimer, newsTimer, rivalNewsTimer,
     launches, fails, coName, time: score, rivals: rivals.map(r => r.p), unlockedSeen,
     mode, seed: runSeed, modId: mod?.id ?? null, daily: runDaily, tech: [...tech], delivered,
     market, marketTimer, coins, coinTimer, coinsGot, awayUsed, at: Date.now(),
@@ -1691,7 +1832,12 @@ function loadState(s) {
   tech = new Set(s.tech ?? []); delivered = s.delivered ?? 0;
   market = s.market ?? null; marketTimer = s.marketTimer ?? 80; coinTimer = s.coinTimer ?? 6; coinsGot = s.coinsGot ?? 0; awayUsed = !!s.awayUsed;
   coins = Array.isArray(s.coins) ? s.coins.filter(c => Number.isFinite(c?.x) && Number.isFinite(c?.z)) : [];
-  for (const [type, i, j, lvl] of s.buildings ?? []) if (TYPES[type]) addBuilding(type, i, j, lvl);
+  const old = (s.v ?? 1) < 2;                       // from the 14×14 plot: move it into this one
+  if (old) for (const c of coins) c.z += OLD_PLOT.dz / 2;
+  for (const [type, i, j, lvl] of s.buildings ?? []) {
+    const [bi, bj] = old ? [i + OLD_PLOT.di, j + OLD_PLOT.dj] : [i, j];
+    if (TYPES[type] && tileAt(-HALF + TILE * (bi + 0.5), -HALF + TILE * (bj + 0.5)) && !occAt(bi, bj)) addBuilding(type, bi, bj, lvl);
+  }
   $('co-input').value = coName;
 }
 
@@ -2227,7 +2373,7 @@ function nearest() {
     if (d < bestD) { bestD = d; bestB = b; }
   }
   const dPad = Math.max(Math.abs(playerPos.x - PAD_X), Math.abs(playerPos.z - PAD_Z));
-  if (dPad < 3.2 && (!bestB || dPad - 1 < bestD)) return 'pad';
+  if (dPad < PAD_HALF + 1.2 && (!bestB || dPad - 1 < bestD)) return 'pad';
   return bestB;
 }
 
@@ -2555,23 +2701,22 @@ function draw(dt) {
     }
   }
 
+  drawPad(t);
+
   // the founder
   const bob = playerMoving ? Math.abs(Math.sin(t * 12)) * 0.08 : Math.sin(t * 2) * 0.02;
   player.position.set(playerPos.x, bob, playerPos.z);
   const want = Math.atan2(facing.x, facing.z);
   let diff = want - player.rotation.y; diff = Math.atan2(Math.sin(diff), Math.cos(diff));
   player.rotation.y += diff * Math.min(1, dt * 14);
-  playerLegs.forEach((leg, k) => { leg.rotation.x = playerMoving ? Math.sin(t * 12 + k * Math.PI) * 0.6 : 0; });
-  if (playerKit) {
-    const moving = !!playerMoving && state === 'playing';
-    if (moving !== playerKit.moving) {
-      playerKit.moving = moving;
-      const [on, off] = moving ? [playerKit.walk, playerKit.idle] : [playerKit.idle, playerKit.walk];
-      on.reset().fadeIn(0.15).play(); off.fadeOut(0.15);
-    }
-    player.position.y = 0;
-    if (live) playerKit.mixer.update(dt * (moving && isHeld('sprint') ? 1.6 : 1.2));
+  const stride = playerMoving ? (isHeld('sprint') ? 16 : 12) : 0;
+  playerLegs.forEach((leg, k) => { leg.rotation.x = THREE.MathUtils.damp(leg.rotation.x, stride ? Math.sin(t * stride + k * Math.PI) * 0.7 : 0, 18, dt); });
+  playerArms.forEach((arm, k) => { arm.rotation.x = THREE.MathUtils.damp(arm.rotation.x, stride ? -Math.sin(t * stride + k * Math.PI) * 0.8 : Math.sin(t * 2 + k) * 0.05, 18, dt); });
+  if (playerHead) {                                  // a nod as they walk; a look around when they stand still
+    playerHead.rotation.x = stride ? Math.sin(t * stride * 2) * 0.05 : 0;
+    playerHead.rotation.y = THREE.MathUtils.damp(playerHead.rotation.y, stride ? 0 : Math.sin(t * 0.7) * 0.35, 4, dt);
   }
+  for (const f of playerFlames) { const on = stride > 0; f.visible = on; if (on) f.scale.set(1, 0.7 + Math.random() * 0.6, 1); }
   if (state === 'playing' && awayInfo && !awayShown) {
     awayShown = true;
     $('away-cash').textContent = `+${money(awayInfo.earned)}`;
@@ -2675,9 +2820,9 @@ function draw(dt) {
     // the diorama: the base slowly turning on the right, the logo and buttons on the left
     if (camera.aspect > 1.15 && innerWidth > 760) camera.setViewOffset(innerWidth, innerHeight, -innerWidth * 0.2, 0, innerWidth, innerHeight);
     else if (camera.view?.enabled) camera.clearViewOffset();
-    const a = t * 0.06, r = 34;
+    const a = t * 0.06, r = 34 * HALF / 14;
     camTarget.set(2, 0, 1);
-    camera.position.set(camTarget.x + Math.sin(a) * r * aspectPull(), 22 * aspectPull(), camTarget.z + Math.cos(a) * r * aspectPull());
+    camera.position.set(camTarget.x + Math.sin(a) * r * aspectPull(), 22 * HALF / 14 * aspectPull(), camTarget.z + Math.cos(a) * r * aspectPull());
     camera.lookAt(camTarget);
     camInit = false;
   } else {
@@ -2977,7 +3122,7 @@ if (launchParam('debug') !== null) {
     TYPES, MISSIONS, PAD_COST, TECHS, buyTech, get tech() { return tech; },
     get coins() { return coins; }, get coinsGot() { return coinsGot; }, get market() { return market; }, get away() { return awayInfo; },
     setPlayer(x, z) { playerPos.set(x, 0, z); }, passiveRate, payout, houses, walkers, cars,
-    get awayUsed() { return awayUsed; }, submitRun, showBoard, postProgress, lbBody, win(t) { winTime = score = t; finish(true, {}); },
+    get awayUsed() { return awayUsed; }, submitRun, showBoard, postProgress, lbBody, camera, get player() { return player; }, get pad() { return padGroup; }, get padLvl() { return padLvl; }, setPadLvl(n) { padLvl = n; }, win(t) { winTime = score = t; finish(true, {}); },
   };
   const fpsEl = document.createElement('div');
   fpsEl.style.cssText = 'position:fixed;left:50%;top:60px;z-index:99;font:700 16px monospace;background:#000a;color:#fff;padding:4px 8px';
