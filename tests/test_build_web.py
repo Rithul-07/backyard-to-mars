@@ -21,7 +21,8 @@ def test_swaps_local_three_for_cdn_import_map():
     out = build_web.transform(SOURCE, "ICON")
     assert "../three.min.js" not in out
     assert '"three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"' in out
-    assert "const THREE = { ...CORE, EffectComposer, RenderPass, UnrealBloomPass, OutputPass };" in out
+    assert "const THREE = { ...CORE, EffectComposer, RenderPass, UnrealBloomPass, OutputPass, GLTFLoader };" in out
+    assert "import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';" in out
     assert out.index("const THREE =") < out.index("new THREE.Vector3()")
 
 
@@ -44,3 +45,21 @@ def test_real_game_file_builds():
         pytest.skip("game file not installed on this machine")
     out = build_web.transform(game.read_text(), "ICON")
     assert "../three.min.js" not in out and "<title>Backyard to Mars</title>" in out
+
+
+def test_loads_the_font_from_the_site():
+    out = build_web.transform(SOURCE, "ICON")
+    assert "font-family: Fredoka; src: url(fonts/Fredoka.ttf)" in out
+
+
+def test_build_copies_models_and_font(tmp_path, monkeypatch):
+    game = build_web.SOURCE / "index.html"
+    if not game.exists():
+        pytest.skip("game file not installed on this machine")
+    monkeypatch.setattr(build_web, "OUT", tmp_path / "docs")
+    build_web.build()
+    out = tmp_path / "docs"
+    assert (out / "models/platformer/character.glb").is_file()
+    assert (out / "models/city/Textures/colormap.png").is_file()
+    assert (out / "fonts/Fredoka.ttf").is_file()
+    assert (out / ".nojekyll").is_file()

@@ -26,8 +26,16 @@ with your time.
 - **Race and events:** rivals advance on their own, and news events give you two-option choices.
 - **Daily challenge:** the same events, rival luck and launch rolls for everyone, plus a twist of the
   day. Shared posts say "Daily #N".
-- **14 achievements**, a five-minute day/night cycle, music, and a cinematic camera that follows
+- **A living town:** roads, houses, walkers and trucks around the plot. The town grows with your company.
+- **Coin bubbles:** they float up on empty tiles. Walk into one or click it to collect the cash.
+- **While you were away:** come back to a saved run and your crew has sold spare stock for up to 30
+  minutes (never in the daily).
+- **Market headlines** scroll along the bottom. Some of them change prices for a minute: cheaper
+  buildings, bigger payouts, busier refineries.
+- **15 achievements**, a five-minute day/night cycle, music, and a cinematic camera that follows
   each launch.
+- **Bright cartoon look** on the web with Kenney's 3D models. In Game Vibes it follows your desktop
+  theme and draws its own shapes.
 
 ## Controls
 
@@ -45,7 +53,9 @@ with your time.
 | Path | What it is |
 |---|---|
 | `~/Games/vibes/backyard-to-mars/index.html` | The game (source of truth). Also plays in Omarchy's Game Vibes |
-| `build_web.py` | Builds `docs/` from the game: three.js from jsDelivr, share-card and SEO tags |
+| `build_web.py` | Builds `docs/` from the game: three.js and its GLTF loader from jsDelivr, the models, the font, share-card and SEO tags |
+| `assets/models/` | Kenney 3D models (CC0), from Kenney's starter kits on GitHub |
+| `assets/fonts/` | Fredoka (SIL Open Font License, see `OFL.txt`) |
 | `docs/` | The hosted site (GitHub Pages serves this folder) |
 | `assets/og.png` | The 1200×630 share card shown when the link is posted on X |
 | `tests/test_build_web.py` | Tests for the build step |
@@ -60,7 +70,7 @@ Run the tests with `uv run --with pytest pytest -q tests`.
 
 ## Balance
 
-A scripted bot that never uses the founder boost or contracts reaches Mars in about 10–12 minutes.
+A scripted bot that never uses the founder boost or contracts reaches Mars in about 10–11.5 minutes.
 The leading rival finishes at about 14, so the race is close.
 
 ## Debug
@@ -68,3 +78,8 @@ The leading rival finishes at about 14, so the race is close.
 `#debug` shows FPS and exposes `window.__g` (state, `step(seconds)`, build and launch helpers).
 `#debug&stress`, `&stress=launch`, `&stress=fail` and `&night` jump to a full late-game base.
 `#seed=1` replays the same run and never touches your save or achievements.
+
+## Credits
+
+3D models: [Kenney](https://kenney.nl) (CC0), from the City Builder, 3D Platformer and Racing starter
+kits. Font: [Fredoka](https://github.com/google/fonts/tree/main/ofl/fredoka) (SIL OFL 1.1).

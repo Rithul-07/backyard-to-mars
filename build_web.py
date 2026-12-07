@@ -6,9 +6,11 @@ Game Vibes' shared ../three.min.js. A hosted page has no such file beside it, so
   1. swaps that script tag for an import map that loads the same three.js (0.180) and its bloom
      passes from jsDelivr, and rebuilds the global THREE object the game expects;
   2. adds the share-card and search tags (Open Graph, Twitter/X card, canonical URL, favicon);
-  3. copies the icon and the share-card image next to it.
+  3. adds three.js's GLTF loader and the Fredoka font, so the game swaps its hand-made shapes for the
+     Kenney models (CC0) in assets/models and uses its bright cartoon look;
+  4. copies the icon, the share card, the models and the font next to it.
 
-Usage: python3 build_web.py        -> writes docs/index.html, docs/icon.svg, docs/og.png
+Usage: python3 build_web.py        -> writes docs/ (index.html, icon.svg, og.png, models/, fonts/)
 """
 import base64
 import html
@@ -38,7 +40,8 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-const THREE = { ...CORE, EffectComposer, RenderPass, UnrealBloomPass, OutputPass };
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+const THREE = { ...CORE, EffectComposer, RenderPass, UnrealBloomPass, OutputPass, GLTFLoader };
 """
 
 
@@ -47,8 +50,10 @@ def head_tags(icon_b64: str) -> str:
     return "\n".join([
         f'<script type="importmap">{{ "imports": {{ "three": "{CDN}/build/three.module.js", "three/addons/": "{CDN}/examples/jsm/" }} }}</script>',
         f'<link rel="icon" href="data:image/svg+xml;base64,{icon_b64}">',
+        '<link rel="preload" href="fonts/Fredoka.ttf" as="font" type="font/ttf" crossorigin>',
+        "<style>@font-face { font-family: Fredoka; src: url(fonts/Fredoka.ttf) format('truetype'); font-weight: 300 700; font-display: swap; }</style>",
         f'<link rel="canonical" href="{u}">',
-        '<meta name="theme-color" content="#1a1b26">',
+        '<meta name="theme-color" content="#8fd6f6">',
         f'<meta property="og:type" content="website">',
         f'<meta property="og:url" content="{u}">',
         f'<meta property="og:title" content="{t}">',
@@ -84,6 +89,12 @@ def build() -> pathlib.Path:
     if not og.exists():
         raise FileNotFoundError(f"missing share card {og}")
     shutil.copyfile(og, OUT / "og.png")
+    for folder in ("models", "fonts"):                  # Kenney models (CC0) and Fredoka (OFL)
+        src = HERE / "assets" / folder
+        if not src.is_dir():
+            raise FileNotFoundError(f"missing {src}")
+        shutil.rmtree(OUT / folder, ignore_errors=True)
+        shutil.copytree(src, OUT / folder)
     (OUT / ".nojekyll").write_text("")          # serve files as they are, no Jekyll processing
     return OUT / "index.html"
 

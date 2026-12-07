@@ -192,14 +192,74 @@
     .screen p { font-size: 15px; }
     #ach-list { grid-template-columns: 1fr; }
   }
+
+  /* ---------- v3: title diorama, away card, market chip, scrolling headlines ---------- */
+  #title { place-items: center start; background: linear-gradient(90deg, color-mix(in srgb, var(--background) 90%, transparent) 0%, color-mix(in srgb, var(--background) 72%, transparent) 36%, transparent 58%); }
+  #title > div { background: none; border: 0; box-shadow: none; margin-left: 6vw; text-align: left; max-width: 520px; }
+  #title .modes { justify-content: flex-start; }
+  .screen h1.logo { font-size: clamp(48px, 8vw, 92px); margin-bottom: 18px; }
+  .tagline { display: inline-block; font-size: 19px; font-weight: 600; line-height: 1.35; padding: 10px 18px; border-radius: 18px; margin: 0 0 10px; background: color-mix(in srgb, var(--background) 92%, transparent); border: 2px solid color-mix(in srgb, var(--foreground) 20%, transparent); }
+  .btn.big { font-size: 24px; padding: 13px 34px; min-width: 190px; }
+  .look-row { display: flex; align-items: center; gap: 10px; margin: 2px 0 10px; font-size: 15px; }
+  #looks { display: flex; gap: 8px; }
+  .look { width: 30px; height: 30px; border-radius: 50%; border: 3px solid transparent; cursor: pointer; padding: 0; box-shadow: inset 0 -4px 0 rgba(0,0,0,.2); transition: transform .12s; }
+  .look.on { border-color: var(--foreground); transform: scale(1.15); }
+  #title .name-row input { text-align: left; }
+  @media (max-width: 760px) {
+    #title { place-items: center; background: color-mix(in srgb, var(--background) 45%, transparent); }
+    #title > div { margin: 10px; text-align: center; }
+    #title .modes, .look-row { justify-content: center; }
+    #title .name-row input { text-align: center; }
+    #away { top: auto; bottom: 150px; right: 50%; transform: translateX(50%); }
+    body.cartoon #goal { bottom: 150px; }
+  }
+
+  #away { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); width: 250px; padding: 16px 18px; display: none; pointer-events: auto; z-index: 12; }
+  #away.show { display: block; }
+  #away h2 { margin: 2px 0 6px; font-size: 22px; }
+  #away-cash { font-size: 34px; font-weight: 800; color: var(--green); }
+  #away .btn { width: 100%; margin: 12px 0 0; }
+
+  #market { display: none; margin: 8px 0 2px; padding: 4px 10px; border-radius: 10px; font-size: 12px; font-weight: 700; background: color-mix(in srgb, var(--cyan) 20%, transparent); }
+  #market.show { display: block; }
+
+  #news-wrap { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; -webkit-mask-image: linear-gradient(90deg, transparent, #000 2%, #000 98%, transparent); mask-image: linear-gradient(90deg, transparent, #000 2%, #000 98%, transparent); }
+  #news-track { display: inline-flex; align-items: center; gap: 30px; will-change: transform; }
+  .hl { display: inline-flex; align-items: center; gap: 8px; }
+  .hl::after { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--yellow); margin-left: 22px; }
+  .hl .chip { font-size: 11px; font-weight: 800; padding: 1px 8px; border-radius: 999px; background: var(--accent); color: var(--background); }
+  .hl .chip.mkt { background: var(--cyan); }
+
+  /* ---------- the cartoon look: the hosted page, where no desktop theme is handed in ---------- */
+  body.cartoon { font-family: Fredoka, ui-rounded, "SF Pro Rounded", Nunito, system-ui, sans-serif; --edge: #4a3426; --cream: #fff8ec; --gold: #ffc43d; }
+  body.cartoon .panel, body.cartoon .screen:not(#title) > div, body.cartoon .tagline { background: var(--cream); color: var(--edge); border: 3px solid var(--edge); box-shadow: 0 5px 0 var(--edge), 0 14px 30px rgba(60,35,10,.18); backdrop-filter: none; }
+  body.cartoon .slot.sel { outline: 4px solid var(--gold); }
+  body.cartoon #title .dim { color: #7d6655; }
+  body.cartoon .slot.locked { opacity: 1; filter: grayscale(.85); color: color-mix(in srgb, var(--edge) 55%, var(--cream)); }
+  body.cartoon #cash { display: inline-block; color: var(--edge); background: var(--gold); border: 3px solid var(--edge); border-radius: 14px; padding: 0 12px; margin: 6px 0; box-shadow: 0 3px 0 var(--edge); }
+  body.cartoon .btn { border: 3px solid var(--edge); box-shadow: 0 4px 0 var(--edge); background: var(--gold); color: var(--edge); }
+  body.cartoon .btn.alt { background: var(--cream); }
+  body.cartoon .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--edge); }
+  body.cartoon .screen h1 { color: var(--gold); -webkit-text-stroke: 3px var(--edge); paint-order: stroke fill; text-shadow: 0 6px 0 var(--edge); }
+  body.cartoon .screen h1 span { color: #ff7b39; }
+  body.cartoon #ticker { background: #5a4130; color: #fff3df; border-top: 3px solid var(--edge); }
+  body.cartoon #ticker .tag { background: var(--gold); color: var(--edge); }
+  body.cartoon .hl .chip { color: var(--edge); }
+  body.cartoon #banner { background: var(--cream); border: 3px solid var(--edge); box-shadow: 0 6px 0 var(--edge); color: #ff7b39; }
+  body.cartoon .meter { background: rgba(74,52,38,.14); }
+  body.cartoon .pop { -webkit-text-stroke: 1px var(--edge); text-shadow: 0 3px 0 var(--edge); }
+  body.cartoon #mob button.go { color: var(--edge); background: var(--gold); border: 3px solid var(--edge); }
+  body.cartoon #knob { background: var(--gold); border: 3px solid var(--edge); }
 </style>
 <!-- three.js 0.180 and its bloom passes, as one global THREE. Game Vibes keeps
      three.min.js beside the games, since a page opened from a file can load a
      script next to it but not a module. -->
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/" } }</script>
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2Ij4KICA8cmVjdCB3aWR0aD0iMjU2IiBoZWlnaHQ9IjI1NiIgcng9IjU2IiBmaWxsPSIjZTg2MDNjIi8+CiAgPGNpcmNsZSBjeD0iMTg4IiBjeT0iNzAiIHI9IjMwIiBmaWxsPSIjZmZkOWE4Ii8+CiAgPHBhdGggZD0iTTEyOCAzNCBDMTUwIDU4IDE1OCA5MiAxNTYgMTI4IEwxNTYgMTcwIEwxMDAgMTcwIEwxMDAgMTI4IEM5OCA5MiAxMDYgNTggMTI4IDM0IFoiIGZpbGw9IiNmZmY0ZTYiLz4KICA8cGF0aCBkPSJNMTAwIDEzOCBMNzIgMTc4IEw3MiAxOTYgTDEwMCAxNzYgWiBNMTU2IDEzOCBMMTg0IDE3OCBMMTg0IDE5NiBMMTU2IDE3NiBaIiBmaWxsPSIjMmExYjNkIi8+CiAgPGNpcmNsZSBjeD0iMTI4IiBjeT0iMTA0IiByPSIxNCIgZmlsbD0iIzJhMWIzZCIvPgogIDxwYXRoIGQ9Ik0xMDggMTc0IEwxNDggMTc0IEwxMzggMjIyIEwxMjggMjA2IEwxMTggMjIyIFoiIGZpbGw9IiNmZmQ5YTgiLz4KPC9zdmc+Cg==">
+<link rel="preload" href="fonts/Fredoka.ttf" as="font" type="font/ttf" crossorigin>
+<style>@font-face { font-family: Fredoka; src: url(fonts/Fredoka.ttf) format('truetype'); font-weight: 300 700; font-display: swap; }</style>
 <link rel="canonical" href="https://rithul-07.github.io/backyard-to-mars/">
-<meta name="theme-color" content="#1a1b26">
+<meta name="theme-color" content="#8fd6f6">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://rithul-07.github.io/backyard-to-mars/">
 <meta property="og:title" content="Backyard to Mars">
@@ -218,6 +278,7 @@
     <div class="head"><span id="co-name">Backyard Aerospace</span><span id="clock">T+ <span id="score">0:00</span></span></div>
     <div id="cash">$0</div>
     <div id="mod-line"></div>
+    <div id="market"></div>
     <div class="row"><span class="dim">Hype</span><span id="hype-text">0</span></div>
     <div class="meter"><i id="hype-bar"></i></div>
     <div class="label">Next launch</div>
@@ -247,6 +308,7 @@
     <div id="techs"></div>
     <button class="btn alt" id="rs-close" style="width:100%;margin:8px 0 0">Close</button>
   </div>
+  <div id="away" class="panel"><div class="dim">Welcome back</div><h2>While you were away</h2><div id="away-cash"></div><p class="dim" id="away-text" style="margin:4px 0 0"></p><button class="btn" id="away-ok">Back to work</button></div>
   <div id="ach" class="panel"><div class="medal"></div><div><b>Achievement</b><span id="ach-name"></span></div></div>
   <div id="joy"><div id="knob"></div></div>
   <div id="mob">
@@ -254,17 +316,17 @@
     <button data-key="KeyU">Upgrade pad</button><button data-key="KeyT">Test fire</button><button data-key="KeyR">Research</button>
     <button data-key="KeyC">Mission</button><button data-key="Minus">Zoom out</button><button data-key="Escape">Pause</button>
   </div>
-  <div id="ticker"><span class="tag">NEWS</span><span id="news"></span></div>
+  <div id="ticker"><span class="tag">NEWS</span><div id="news-wrap"><div id="news-track"></div></div></div>
 </div>
 <div class="lb" id="lb-top"></div><div class="lb" id="lb-bot"></div>
 
 <div id="title" class="screen show"><div>
-  <div class="kicker">A tiny rocket tycoon</div>
-  <h1>BACKYARD<br><span>TO MARS</span></h1>
-  <p>Grow a garage rocket company. Beat three rivals to a colony on Mars.</p>
-  <div class="name-row"><div class="dim" style="margin-bottom:6px">Name your company</div><input id="co-input" maxlength="22" spellcheck="false" autocomplete="off"></div>
-  <div class="modes"><button id="play-btn" class="btn">Play</button><button id="daily-btn" class="btn alt">Daily challenge</button></div>
+  <h1 class="logo">BACKYARD<br><span>TO MARS</span></h1>
+  <div class="tagline">Build a rocket company in your garage.<br>Beat three rivals to a colony on Mars.</div>
+  <div class="modes"><button id="play-btn" class="btn big">Play</button><button id="daily-btn" class="btn alt">Daily challenge</button></div>
   <p id="daily-line" class="dim"></p>
+  <div class="name-row"><div class="dim" style="margin-bottom:6px">Name your company</div><input id="co-input" maxlength="22" spellcheck="false" autocomplete="off"></div>
+  <div class="look-row"><span class="dim">Founder</span><span id="looks"></span></div>
   <p class="konly"><span class="key">WASD</span> walk · <span class="key">1–7</span> build · <span class="key">E</span> upgrade · <span class="key">L</span> launch · <span class="key">R</span> research</p>
   <p class="tonly">Joystick to walk · tap the bar to build · tap a building twice to upgrade</p>
   <p id="title-go" class="konly"><span class="key">Space</span> to start</p>
@@ -305,6 +367,7 @@
     <tr><td class="key">+ − / wheel</td><td>Zoom</td></tr>
     <tr><td class="key">R</td><td>Research permanent upgrades</td></tr>
     <tr><td class="key">K</td><td>Deliver the open contract</td></tr>
+    <tr><td class="key">Walk / click</td><td>Collect a coin bubble</td></tr>
     <tr><td class="key">G</td><td>On the title: today's daily challenge</td></tr>
     <tr><td class="key">Esc / P</td><td>Pause, resume, back to all games</td></tr>
     <tr><td class="key">N</td><td>On the title: start a new company</td></tr>
@@ -314,6 +377,7 @@
   <h1 style="font-size:28px;margin:16px 0 4px">ACHIEVEMENTS</h1>
   <div id="ach-list"></div>
   <p class="dim">Press any key to close</p>
+  <p class="dim" style="font-size:12px">On the web: 3D models by Kenney (CC0) · Fredoka font (SIL OFL)</p>
 </div></div>
 
 <script type="module">
@@ -322,7 +386,8 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-const THREE = { ...CORE, EffectComposer, RenderPass, UnrealBloomPass, OutputPass };
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+const THREE = { ...CORE, EffectComposer, RenderPass, UnrealBloomPass, OutputPass, GLTFLoader };
 
 // =============================================================================
 // SETTINGS — change these.
@@ -332,10 +397,13 @@ const THREE = { ...CORE, EffectComposer, RenderPass, UnrealBloomPass, OutputPass
 // =============================================================================
 const NAME = 'backyard-to-mars';
 const PALETTE = themed({
-  mode: 'dark',
-  background: '#1a1b26', foreground: '#a9b1d6', accent: '#7aa2f7', muted: '#414868',
-  red: '#f7768e', green: '#9ece6a', yellow: '#e0af68', blue: '#7aa2f7', magenta: '#ad8ee6', cyan: '#449dab', orange: '#eb927b',
+  mode: 'light',
+  background: '#fff4e0', foreground: '#4a3426', accent: '#ff7b39', muted: '#9c8b7d',
+  red: '#ef5d5d', green: '#4fb84d', yellow: '#ffc43d', blue: '#3fa2ea', magenta: '#b26be3', cyan: '#22b8bb', orange: '#ff8a3d',
 });
+// Without a theme (the hosted web page) the game wears its own bright cartoon look, with a sky over the plot.
+const CARTOON = launchParam('palette') === null;
+const SKY = '#8fd6f6';
 const BEST_IS = 'lower';                  // the time to Mars: lower is better
 const formatScore = value => { const s = Math.max(0, Math.floor(value)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 const KEY_REPEAT = false;
@@ -365,6 +433,7 @@ function themed(fallback) {
 }
 
 for (const [key, value] of Object.entries(PALETTE)) document.documentElement.style.setProperty(`--${key}`, value);
+if (CARTOON) document.body.classList.add('cartoon');
 
 // Saved data. Storage can fail or hold junk; the game must still run.
 const saved = {
@@ -569,7 +638,8 @@ const MISSIONS = [
   { name: 'Mars Colony Ship',     need: { parts: 5000, fuel: 8000, avionics: 700, habs: 40 },   pay: 0,     height: 11.5 },
 ];
 const PAD_COST = [0, 350, 2500, 14000, 70000, 300000];      // PAD_COST[level] takes the pad from level to level + 1
-const buildCost = type => Math.round(TYPES[type].cost * 1.25 ** countOf(type) * (mod?.build ?? 1));
+const buildCost = type => Math.round(TYPES[type].cost * 1.25 ** countOf(type) * (mod?.build ?? 1) * (mkt()?.build ?? 1));
+const mkt = () => market ? MARKET.find(m => m.id === market.id) ?? null : null;
 const upgradeCost = b => Math.round(TYPES[b.type].cost * 2.4 ** b.lvl);
 const RIVALS = [
   { name: 'Apogee Dynamics', pace: 1 / 860 },
@@ -601,6 +671,17 @@ const MODS = [
   { id: 'rival', name: 'Rivals on caffeine', info: 'Rivals 10% faster',        rival: 1.1 },
   { id: 'sale',  name: 'Hardware sale',      info: 'Buildings 20% cheaper',    build: 0.8 },
 ];
+// Market headlines: a minute of cheaper or dearer buildings, bigger or smaller payouts, or a busy industry.
+const MARKET = [
+  { id: 'steel',   text: 'Steel shortage hits the hardware store: buildings cost 25% more for a minute', chip: 'Buildings +25% cost', build: 1.25 },
+  { id: 'sale',    text: 'Hardware store clearance: buildings 20% off for a minute',                      chip: 'Buildings 20% off', build: 0.8 },
+  { id: 'tourism', text: 'Space tourism craze: launch payouts +30% for a minute',                        chip: 'Payouts +30%', pay: 1.3 },
+  { id: 'jitters', text: 'Investor jitters: launch payouts down 15% for a minute',                       chip: 'Payouts −15%', pay: 0.85 },
+  { id: 'glut',    text: 'Fuel glut at the docks: refineries brew 40% more for a minute',                chip: 'Refineries +40%', fuel: 1.4 },
+  { id: 'heat',    text: 'Heatwave! Solar arrays make 40% more power for a minute',                      chip: 'Solar +40%', solar: 1.4 },
+  { id: 'junk',    text: 'Junk-car amnesty day: scrapyards haul 40% more for a minute',                  chip: 'Scrapyards +40%', scrap: 1.4 },
+];
+const COIN_VALUE = [20, 90, 450, 2200, 9000, 22000];      // a coin bubble is worth about a sixth of a launch
 const CLIENTS = ['A film studio', 'The county fair', 'A weather startup', 'A very rich dentist', 'The university rocket club', 'A theme park', 'A TV cooking show', 'Kármán Brothers, quietly'];
 const VALUE = { metal: 1, parts: 3, fuel: 1.6, avionics: 18, habs: 90 };
 const ACH = [
@@ -618,6 +699,7 @@ const ACH = [
   ['fast', 'Speedrunner', 'Reach Mars in under 9:00'],
   ['clean', 'Flawless', 'Reach Mars without losing a rocket'],
   ['photo', 'Photo finish', 'Win with a rival above 90%'],
+  ['coins', 'Pocket change', 'Collect 10 coin bubbles in one run'],
 ];
 const today0 = new Date();
 const DAILY_ID = today0.getFullYear() * 10000 + (today0.getMonth() + 1) * 100 + today0.getDate();
@@ -652,6 +734,10 @@ const COL = {
   steel: mixc('muted', 'foreground', 0.5),
   dark: tint('muted', -0.45),
 };
+if (CARTOON) Object.assign(COL, {
+  grass: new THREE.Color('#86cf6b'), grass2: new THREE.Color('#78c360'), dirt: new THREE.Color('#dcb47e'),
+  sand: new THREE.Color('#f6e0a8'), sea: new THREE.Color('#45b2ea'),
+});
 const RES_COLOR = { metal: tint(mixc('foreground', 'muted', 0.2), 0.1), parts: pc('orange'), fuel: pc('cyan'), avionics: pc('green'), habs: pc('magenta') };
 const TYPE_COLOR = { scrap: RES_COLOR.metal, shop: pc('orange'), fuel: pc('cyan'), solar: pc('yellow'), avionics: pc('green'), reactor: pc('yellow'), habs: pc('magenta') };
 const css = c => '#' + c.getHexString();
@@ -660,13 +746,15 @@ for (const r of RES) document.documentElement.style.setProperty(`--res-${r}`, cs
 // ---------- the run's state (everything saved lives here) ----------
 let cash, res, buildings, padLvl, done, missionIdx, hype, rivals, riskMod, testFired, scrubUntil, brownoutUntil;
 let tech = new Set(), contract = null, contractTimer = 60, delivered = 0, mode = 'free', pendingMode = null, mod = null, runDaily = DAILY_ID;
-let runSeed = 1, evRng, rivalRng, launchRng, contractRng;
+let runSeed = 1, evRng, rivalRng, launchRng, contractRng, marketRng, coinRng;
+let market = null, marketTimer = 80, coins = [], coinTimer = 6, coinsGot = 0, awayInfo = null, awayShown = false, look = 'accent';
 let researchOpen = false, pendingTech = null, pendingDeliver = false, tapTarget = null, lastPointerType = 'mouse', runAch = [];
 const achieved = new Set(saved.get('ach', []));
 const joy = { x: 0, y: 0, id: null };
 function seedRun(seed) {
   runSeed = seed >>> 0;
   evRng = rng(runSeed ^ 0x9e3779b9); rivalRng = rng(runSeed ^ 0x85ebca6b); launchRng = rng(runSeed ^ 0xc2b2ae35); contractRng = rng(runSeed ^ 0x27d4eb2f);
+  marketRng = rng(runSeed ^ 0x165667b1); coinRng = rng(runSeed ^ 0xd3a2646c);
 }
 seedRun(1);
 let eventTimer, newsTimer, rivalNewsTimer, launches, fails, coName, launch, padReadyAt, winAt, winTime, saveTimer;
@@ -1002,7 +1090,8 @@ function makeRocket(tier) {
 
 function makePlayer() {
   const g = new THREE.Group();
-  const suit = mat(pc('accent'), { roughness: 0.6 });
+  const suit = new THREE.MeshStandardMaterial({ color: pc('accent'), roughness: 0.6 });
+  lookMats.push(suit);
   const skin = mat(mixc('orange', 'yellow', 0.5).lerp(WHITE, 0.35), { roughness: 0.7 });
   const body = mesh(new THREE.CapsuleGeometry(0.3, 0.42, 6, 14), suit, 0, 0.72, 0, g);
   body.scale.set(1, 1, 0.85);
@@ -1019,8 +1108,216 @@ function makePlayer() {
     playerLegs.push(leg);
   }
   const ring = mesh(new THREE.RingGeometry(0.5, 0.62, 32), new THREE.MeshBasicMaterial({ color: pc('accent'), transparent: true, opacity: 0.8 }), 0, 0.03, 0, g);
-  ring.rotation.x = -Math.PI / 2; ring.castShadow = false;
+  ring.rotation.x = -Math.PI / 2; ring.castShadow = false; ring.userData.ring = true;
   return g;
+}
+
+// ---------- Kenney models (CC0) ----------
+// The hosted page's three.js comes with a GLTF loader and serves Kenney's models from models/, so there the
+// town, the founder, walkers, trucks, coins and clouds are theirs. Game Vibes opens the game from a file,
+// which can't fetch models: there KIT is null and the game draws every shape itself, as before.
+const KIT_FILES = {
+  garage: 'city/building-garage', houseA: 'city/building-small-a', houseB: 'city/building-small-b', houseC: 'city/building-small-c', houseD: 'city/building-small-d',
+  road: 'city/road-straight', roadLamp: 'city/road-straight-lightposts', cross: 'city/road-intersection', fountain: 'city/pavement-fountain', park: 'city/grass-trees-tall',
+  person: 'platformer/character', coin: 'platformer/coin', cloud: 'platformer/cloud',
+  truckG: 'racing/vehicle-truck-green', truckP: 'racing/vehicle-truck-purple', truckR: 'racing/vehicle-truck-red', truckY: 'racing/vehicle-truck-yellow', forest: 'racing/decoration-forest',
+};
+async function loadKit() {
+  if (!THREE.GLTFLoader || location.protocol === 'file:') return null;
+  $('play-btn').textContent = 'Loading…';
+  const loader = new THREE.GLTFLoader(), kit = {};
+  await Promise.all(Object.entries(KIT_FILES).map(([key, file]) => loader.loadAsync(`models/${file}.glb`).then(gltf => {
+    gltf.scene.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
+    kit[key] = gltf;
+  }, error => console.warn(`model ${file} did not load, drawing it instead:`, error?.message ?? error))));
+  return Object.keys(kit).length ? kit : null;
+}
+const KIT = await loadKit();
+function kitClone(key, scale = 1) {
+  const gltf = KIT?.[key];
+  if (!gltf) return null;
+  const o = gltf.scene.clone(true);
+  o.scale.setScalar(scale);
+  return o;
+}
+// The same model many times as instanced meshes: one draw call per part, however many copies. [x, z, rotY, scale, y]
+function kitInstances(key, places) {
+  const gltf = KIT?.[key];
+  if (!gltf || !places.length) return null;
+  const group = new THREE.Group(), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), sc = new THREE.Vector3();
+  gltf.scene.updateMatrixWorld(true);
+  gltf.scene.traverse(o => {
+    if (!o.isMesh) return;
+    const im = new THREE.InstancedMesh(o.geometry.clone().applyMatrix4(o.matrixWorld), o.material, places.length);
+    places.forEach(([x, z, rot, s, y = 0], k) => im.setMatrixAt(k, m4.compose(p.set(x, y, z), q.setFromAxisAngle(Y_AXIS, rot), sc.setScalar(s))));
+    im.castShadow = im.receiveShadow = true;
+    group.add(im);
+  });
+  return group;
+}
+
+// ---------- the town around the plot, which grows with the company ----------
+const ROAD_Z = HALF + 6.5, ROAD2_Z = ROAD_Z + 20, AVE_X = 32, ROAD_W = 4, ROAD_END = 92;
+const KIT_ROAD_ROT = Math.PI / 2;     // the turn that lays Kenney's straight road along x
+const SIDEWALK = 2.75;                // walkers keep this far from a road's middle
+const LOTS = [];                      // [x, z, rotY]: where houses go, nearest the plot first
+(function planLots() {
+  for (let x = -58; x <= 58; x += 5.5) {
+    if (Math.abs(Math.abs(x) - AVE_X) < 4.6) continue;
+    if (Math.abs(x) > 9) LOTS.push([x, ROAD_Z + 4.6, Math.PI]);               // across the road (a park in the middle)
+    if (Math.abs(x) > 19) LOTS.push([x, ROAD_Z - 4.6, 0]);                    // beside the plot, outside its fence
+    if (Math.abs(x) > 9) LOTS.push([x, ROAD2_Z - 4.6, 0]);
+    LOTS.push([x, ROAD2_Z + 4.6, Math.PI]);
+  }
+  for (const side of [-1, 1]) for (let z = -12; z <= 10; z += 5.5) for (const d of [-4.6, 4.6]) LOTS.push([side * AVE_X + d, z, d > 0 ? -Math.PI / 2 : Math.PI / 2]);
+  LOTS.sort((a, b) => Math.hypot(a[0], a[1] - ROAD_Z) - Math.hypot(b[0], b[1] - ROAD_Z));
+})();
+const onRoad = (x, z, pad = 0) => Math.abs(z - ROAD_Z) < 2 + pad || Math.abs(z - ROAD2_Z) < 2 + pad || (Math.abs(Math.abs(x) - AVE_X) < 2 + pad && z > ROAD_Z - ROAD_W * 8.5);
+const WALKS = [                       // sidewalks the townsfolk stroll along, back and forth: [x1, z1, x2, z2]
+  [-58, ROAD_Z - SIDEWALK, 58, ROAD_Z - SIDEWALK], [-58, ROAD_Z + SIDEWALK, 58, ROAD_Z + SIDEWALK],
+  [-58, ROAD2_Z - SIDEWALK, 58, ROAD2_Z - SIDEWALK], [-58, ROAD2_Z + SIDEWALK, 58, ROAD2_Z + SIDEWALK],
+  [-AVE_X - SIDEWALK, -10, -AVE_X - SIDEWALK, 56], [AVE_X + SIDEWALK, -10, AVE_X + SIDEWALK, 56],
+  [-AVE_X + SIDEWALK, -10, -AVE_X + SIDEWALK, 56], [AVE_X - SIDEWALK, -10, AVE_X - SIDEWALK, 56],
+];
+const LANES = [[ROAD_Z - 1, 1], [ROAD_Z + 1, -1], [ROAD2_Z - 1, 1], [ROAD2_Z + 1, -1]];   // [z, direction along x]
+const houses = [], walkers = [], cars = [], coinViz = [], lookMats = [];
+let playerKit = null, townShown = 0;
+
+function makeHouse(k) {
+  const g = new THREE.Group();
+  const kit = kitClone(['houseA', 'houseB', 'houseC', 'houseD', 'houseA', 'garage', 'houseC'][k % 7], 2.9 + (k * 37 % 5) * 0.07);
+  if (kit) { g.add(kit); return g; }
+  const colors = ['blue', 'green', 'yellow', 'magenta', 'cyan', 'red'];
+  box(2.6, 1.3 + (k % 3) * 0.5, 2.4, mixc(colors[k % 6], DARK ? 'muted' : 'background', 0.5), 0, 0, 0, g);
+  const h = 1.3 + (k % 3) * 0.5;
+  const rf = new THREE.Shape(); rf.moveTo(-1.45, 0); rf.lineTo(0, 0.95); rf.lineTo(1.45, 0); rf.lineTo(-1.45, 0);
+  const rg = new THREE.ExtrudeGeometry(rf, { depth: 2.6, bevelEnabled: false }); rg.translate(0, 0, -1.3);
+  mesh(rg, mat(tint('muted', DARK ? 0 : -0.25)), 0, h, 0, g);
+  box(0.45, 0.75, 0.03, COL.dark, 0.55, 0, 1.21, g);
+  box(0.5, 0.38, 0.03, tint('yellow', 0.3), -0.6, 0.62, 1.21, g).material = mat(tint('yellow', 0.3), { emissive: pc('yellow'), emissiveIntensity: 0.4 });
+  return g;
+}
+
+function makePerson(color) {
+  const kit = kitClone('person', 1.75);
+  if (kit) {
+    kit.position.y = -new THREE.Box3().setFromObject(kit).min.y;      // feet on the ground
+    kit.getObjectByName('torso')?.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.map = null; o.material.color.copy(color); } });
+    const mixer = new THREE.AnimationMixer(kit), clips = KIT.person.animations;
+    const walk = mixer.clipAction(THREE.AnimationClip.findByName(clips, 'walk')), idle = mixer.clipAction(THREE.AnimationClip.findByName(clips, 'idle'));
+    walk.play();
+    return { obj: kit, mixer, walk, idle, baseY: kit.position.y };
+  }
+  const g = new THREE.Group();
+  const body = mesh(new THREE.CapsuleGeometry(0.22, 0.4, 4, 10), mat(color), 0, 0.55, 0, g);
+  body.scale.z = 0.8;
+  mesh(new THREE.SphereGeometry(0.2, 12, 10), mat(mixc('orange', 'yellow', 0.5).lerp(WHITE, 0.35)), 0, 1.08, 0, g);
+  return { obj: g, mixer: null, baseY: 0 };
+}
+
+function makeCar(k) {
+  const kit = kitClone(['truckR', 'truckY', 'truckG', 'truckP'][k % 4], 1.05);
+  if (kit) {
+    const g = new THREE.Group(); g.add(kit);
+    g.userData.wheels = [];
+    kit.traverse(o => { if (/^wheel/.test(o.name)) g.userData.wheels.push(o); });
+    return g;
+  }
+  const g = new THREE.Group(), c = ['red', 'blue', 'yellow', 'green'][k % 4];
+  box(1.4, 0.55, 2.6, c, 0, 0.3, 0, g);
+  box(1.2, 0.5, 1.2, tint(c, 0.35), 0, 0.85, -0.2, g);
+  g.userData.wheels = [];
+  for (const [x, z] of [[-0.7, 0.85], [0.7, 0.85], [-0.7, -0.85], [0.7, -0.85]]) {
+    const w = mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.2, 12), mat(COL.dark), x, 0.3, z, g);
+    w.rotation.z = Math.PI / 2; w.position.y = 0.3;
+  }
+  return g;
+}
+
+function buildTown() {
+  // roads: Kenney tiles where the kit loaded, flat strips where it didn't
+  const alongX = [], lamps = [], alongZ = [], crosses = [];
+  for (const z of [ROAD_Z, ROAD2_Z]) for (let x = -ROAD_END; x <= ROAD_END; x += ROAD_W) {
+    if (Math.abs(Math.abs(x) - AVE_X) < 1) crosses.push([x, z, 0, ROAD_W, -0.005]);
+    else (Math.round(x / ROAD_W) % 3 === 0 ? lamps : alongX).push([x, z, KIT_ROAD_ROT, ROAD_W, -0.005]);
+  }
+  for (const side of [-1, 1]) for (let z = ROAD_Z - ROAD_W * 8; z <= ROAD2_Z + ROAD_W * 6; z += ROAD_W) {
+    if (Math.abs(z - ROAD_Z) > 1 && Math.abs(z - ROAD2_Z) > 1) alongZ.push([side * AVE_X, z, KIT_ROAD_ROT + Math.PI / 2, ROAD_W, -0.005]);
+  }
+  const kitRoads = [kitInstances('road', [...alongX, ...alongZ]), kitInstances('roadLamp', lamps), kitInstances('cross', crosses)];
+  if (kitRoads[0]) for (const r of kitRoads) { if (r) scene.add(r); }
+  else {
+    const roadMat = mat(tint('muted', DARK ? -0.1 : 0.2)), dashMat = mat(tint('yellow', 0.2));
+    for (const z of [ROAD_Z, ROAD2_Z]) {
+      const road = mesh(new THREE.PlaneGeometry(ROAD_END * 2, ROAD_W), roadMat, 0, -0.01, z); road.rotation.x = -Math.PI / 2; scene.add(road);
+      for (let k = -20; k <= 20; k++) { const d = mesh(new THREE.PlaneGeometry(1.2, 0.15), dashMat, k * 3, 0, z); d.rotation.x = -Math.PI / 2; scene.add(d); }
+    }
+    for (const side of [-1, 1]) {
+      const z0 = ROAD_Z - ROAD_W * 8.5, z1 = ROAD2_Z + ROAD_W * 6.5;
+      const ave = mesh(new THREE.PlaneGeometry(ROAD_W, z1 - z0), roadMat, side * AVE_X, -0.012, (z0 + z1) / 2); ave.rotation.x = -Math.PI / 2; scene.add(ave);
+    }
+  }
+  // a little park with a fountain across the road from the gate, and woods past the avenues
+  const parkTiles = [];
+  for (const x of [-6, -2, 2, 6]) for (const z of [ROAD_Z + 4.6, ROAD2_Z - 4.6]) if (Math.abs(x) > 2 || Math.abs(z - ROAD_Z - 4.6) > 1) parkTiles.push([x, z, 0, ROAD_W, 0.01]);
+  const park = kitInstances('park', parkTiles); if (park) scene.add(park);
+  const fountain = kitClone('fountain', ROAD_W); if (fountain) { fountain.position.set(0, 0.01, ROAD_Z + 4.6); scene.add(fountain); }
+  const woods = kitInstances('forest', [[-49, -8, 0, 1.2], [49, -8, 1.6, 1.2], [-49, 4, 3.1, 1.2], [49, 4, 4.7, 1.2]]); if (woods) scene.add(woods);
+
+  LOTS.forEach(([x, z, rot], k) => {
+    const h = makeHouse(k);
+    h.position.set(x, 0, z); h.rotation.y = rot; h.visible = false;
+    h.userData.sc = h.scale.x; h.userData.drop = 0;
+    houses.push(h); scene.add(h);
+  });
+
+  const people = ['blue', 'red', 'green', 'magenta', 'yellow', 'cyan', 'orange'];
+  for (let k = 0; k < 22; k++) {
+    const p = makePerson(pc(people[k % people.length]));
+    const [x1, z1, x2, z2] = WALKS[k % WALKS.length];
+    Object.assign(p, { path: [x1, z1, x2, z2], len: Math.hypot(x2 - x1, z2 - z1), s: random(), dir: random() < 0.5 ? -1 : 1, speed: 1.1 + random() * 0.7, wait: 0, off: (random() - 0.5) * 0.7, moving: true });
+    p.obj.visible = false; scene.add(p.obj);
+    walkers.push(p);
+  }
+  for (let k = 0; k < 8; k++) {
+    const g = makeCar(k), [z, dir] = LANES[k % LANES.length];
+    Object.assign(g.userData, { z, dir, x: -ROAD_END + (k * 53) % (ROAD_END * 2), speed: 5.5 + (k % LANES.length) * 0.8 });
+    g.visible = false; scene.add(g); cars.push(g);
+  }
+
+  // coin bubbles: a coin in a soap bubble, walked over or clicked to collect
+  const bubbleMat = new THREE.MeshStandardMaterial({ color: tint('cyan', 0.6), transparent: true, opacity: 0.3, roughness: 0.1, depthWrite: false });
+  const coinMat = mat('yellow', { emissive: pc('yellow'), emissiveIntensity: 0.25, metalness: 0.4, roughness: 0.35 });
+  for (let k = 0; k < 3; k++) {
+    const g = new THREE.Group();
+    const coin = kitClone('coin', 3) ?? mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.1, 24), coinMat);
+    if (!KIT?.coin) coin.rotation.x = Math.PI / 2;
+    const spin = new THREE.Group(); spin.add(coin); if (KIT?.coin) coin.position.y = -0.63; g.add(spin);
+    const bubble = new THREE.Mesh(new THREE.SphereGeometry(0.85, 20, 14), bubbleMat); g.add(bubble);
+    const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.6, 20), new THREE.MeshBasicMaterial({ color: BLACK, transparent: true, opacity: 0.16, depthWrite: false }));
+    shadow.rotation.x = -Math.PI / 2; g.add(shadow);
+    Object.assign(g.userData, { spin, bubble, shadow });
+    g.visible = false; scene.add(g); coinViz.push(g);
+  }
+}
+
+// The founder, in Kenney's character where the kit loaded, keeping the ring that marks them.
+function setupKitPlayer() {
+  const kit = kitClone('person', 1.45);
+  if (!kit) return;
+  for (const c of player.children) if (!c.userData.ring) c.visible = false;
+  kit.position.y = -new THREE.Box3().setFromObject(kit).min.y; player.add(kit);
+  kit.getObjectByName('torso')?.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.map = null; lookMats.push(o.material); } });
+  const mixer = new THREE.AnimationMixer(kit), clips = KIT.person.animations;
+  playerKit = { kit, mixer, walk: mixer.clipAction(THREE.AnimationClip.findByName(clips, 'walk')), idle: mixer.clipAction(THREE.AnimationClip.findByName(clips, 'idle')), moving: false };
+  playerKit.idle.play();
+}
+
+const LOOKS = ['accent', 'blue', 'green', 'magenta', 'red', 'yellow'];
+function applyLook() {
+  const c = pc(look);
+  for (const m of lookMats) m.color.copy(c);
+  for (const b of document.querySelectorAll('.look')) b.classList.toggle('on', b.dataset.look === look);
 }
 
 // ---------- world building, once ----------
@@ -1067,7 +1364,10 @@ function build() {
     for (;;) {
       const x = (random() - 0.5) * 120, z = -HALF - 1 + random() * 70;
       if (Math.abs(x) < HALF + 2 && z < HALF + 2) continue;           // not in the plot
-      if (z > HALF + 4 && z < HALF + 9) continue;                     // not on the road
+      if (onRoad(x, z, 1.8)) continue;                                // not on a road or its sidewalk
+      if (LOTS.some(([lx, lz]) => Math.abs(lx - x) < 2.8 && Math.abs(lz - z) < 2.8)) continue;   // not on a house lot
+      if (Math.abs(x) < 9 && z > ROAD_Z && z < ROAD2_Z) continue;     // not in the park
+      if (KIT?.forest && Math.abs(Math.abs(x) - 49) < 6.5 && z > -14.5 && z < 10.5) continue;   // not in the woods
       return [x, z];
     }
   };
@@ -1081,29 +1381,19 @@ function build() {
   for (let k = 0; k < 40; k++) { const [x, z] = spot(), sc = 0.4 + random() * 1.0; q.setFromAxisAngle(yAxis, random() * 6); s.set(sc, sc * 0.6, sc); rocks.setMatrixAt(k, m4.compose(p.set(x, 0.12 * sc, z), q, s)); }
   for (const im of [trunks, crowns, bushes, rocks]) { im.castShadow = true; im.receiveShadow = true; scene.add(im); }
 
-  // the road and the neighbours, who have opinions
-  const road = mesh(new THREE.PlaneGeometry(260, 4), mat(tint('muted', DARK ? -0.1 : 0.2)), 0, -0.01, HALF + 6.5);
-  road.rotation.x = -Math.PI / 2; scene.add(road);
-  for (let k = -12; k <= 12; k++) { const d = mesh(new THREE.PlaneGeometry(1.2, 0.15), mat(tint('yellow', 0.2)), k * 3, 0, HALF + 6.5); d.rotation.x = -Math.PI / 2; scene.add(d); }
-  const houseColors = ['blue', 'green', 'yellow', 'magenta', 'cyan'];
-  [-22, -12, 12, 22, -32, 32].forEach((x, k) => {
-    const h = new THREE.Group(); h.position.set(x, 0, HALF + 12); h.rotation.y = Math.PI; scene.add(h);
-    box(2.4, 1.3, 2, mixc(houseColors[k % 5], DARK ? 'muted' : 'background', 0.5), 0, 0, 0, h);
-    const rf = new THREE.Shape(); rf.moveTo(-1.35, 0); rf.lineTo(0, 0.9); rf.lineTo(1.35, 0); rf.lineTo(-1.35, 0);
-    const rg = new THREE.ExtrudeGeometry(rf, { depth: 2.2, bevelEnabled: false }); rg.translate(0, 0, -1.1);
-    mesh(rg, mat(tint('muted', DARK ? 0 : -0.25)), 0, 1.3, 0, h);
-    box(0.4, 0.7, 0.03, COL.dark, 0.5, 0, 1.01, h);
-    box(0.45, 0.35, 0.03, tint('yellow', 0.3), -0.6, 0.6, 1.01, h).material = mat(tint('yellow', 0.3), { emissive: pc('yellow'), emissiveIntensity: 0.4 });
-  });
+  // the town: roads, houses that come as the company grows, walkers, trucks; the neighbours have opinions
+  buildTown();
   const protest = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.7), new THREE.MeshBasicMaterial({ map: signTexture(['PLEASE, NO MORE', 'ROCKETS'], css(COL.paper), PALETTE.red), transparent: true }));
-  protest.position.set(-12, 1.2, HALF + 9.6); scene.add(protest);
-  cyl(0.04, 0.04, 0.9, COL.dark, -12, 0, HALF + 9.62, scene, 6);
+  protest.position.set(-9.5, 1.2, ROAD_Z + 2.6); scene.add(protest);
+  cyl(0.04, 0.04, 0.9, COL.dark, -9.5, 0, ROAD_Z + 2.58, scene, 6);
 
   // clouds and gulls, for life
   const cloudMat = new THREE.MeshStandardMaterial({ color: DARK ? tint('foreground', 0.4) : WHITE, roughness: 1, transparent: true, opacity: DARK ? 0.35 : 0.85 });
   for (let k = 0; k < 9; k++) {
     const c = new THREE.Group();
-    for (let j = 0; j < 4; j++) { const b = new THREE.Mesh(new THREE.SphereGeometry(1 + random() * 1.2, 10, 8), cloudMat); b.position.set(j * 1.4 - 2, random() * 0.6, random() * 1.2); b.scale.y = 0.55; c.add(b); }
+    const kc = kitClone('cloud', 4.5 + random() * 3);
+    if (kc) { kc.traverse(o => { o.castShadow = false; }); c.add(kc); }
+    else for (let j = 0; j < 4; j++) { const b = new THREE.Mesh(new THREE.SphereGeometry(1 + random() * 1.2, 10, 8), cloudMat); b.position.set(j * 1.4 - 2, random() * 0.6, random() * 1.2); b.scale.y = 0.55; c.add(b); }
     c.position.set((random() - 0.5) * 120, 16 + random() * 8, -40 + random() * 70);
     c.userData.speed = 0.4 + random() * 0.6;
     clouds.push(c); scene.add(c);
@@ -1122,6 +1412,7 @@ function build() {
   padGroup = makePad(); padGroup.position.set(PAD_X, 0, PAD_Z); scene.add(padGroup);
   hqGroup.userData.kind = 'hq'; padGroup.userData.kind = 'pad';
   player = makePlayer(); player.scale.setScalar(1.25); scene.add(player);
+  setupKitPlayer();
   world = new THREE.Group(); scene.add(world);
 
   // the placement ghost and the founder's boost rings
@@ -1152,6 +1443,7 @@ function build() {
   hemiBase = hemi.intensity; sunBase = sun.intensity;
   bgDay = pc('background');
   bgNight = tint(mixc('background', 'blue', 0.18), DARK ? -0.6 : -0.45);
+  if (CARTOON) { bgDay = new THREE.Color(SKY); bgNight = new THREE.Color('#22305e'); scene.background.copy(bgDay); scene.fog.color.copy(bgDay); }
 
   fire = new Pool(1600, 0.55, DARK);
   smoke = new Pool(1100, 2.2, DARK, DARK ? 1 : 0.7, DARK ? 0.13 : 1);   // additive in the dark, so it fades out instead of turning to soot
@@ -1168,6 +1460,15 @@ function build() {
   }
 
   buildHotbar();
+  look = saved.get('look', 'accent'); if (!LOOKS.includes(look)) look = 'accent';
+  for (const key of LOOKS) {
+    const b = document.createElement('button');
+    b.className = 'look'; b.dataset.look = key; b.style.background = PALETTE[key]; b.title = 'Founder colour';
+    b.addEventListener('click', () => { look = key; if (!FIXED_SEED) saved.set('look', look); applyLook(); sound(660, 0.08, 'triangle', 990, 0.06); });
+    $('looks').append(b);
+  }
+  applyLook();
+  $('away-ok').addEventListener('click', () => $('away').classList.remove('show'));
   const input = $('co-input');
   input.value = saved.get('coName', 'Backyard Aerospace');
   input.addEventListener('keydown', e => {
@@ -1275,6 +1576,15 @@ function reset() {
   freshNext = false;
   newGame();
   if (s?.v === 1) { try { loadState(s); } catch { clearWorld(); buildings = []; newGame(); } }
+  // Offline earnings: while the tab was closed the crew sold spare stock, for up to half an hour.
+  // Never in the daily challenge, where everyone gets the same run.
+  awayInfo = null; awayShown = false;
+  if (s?.v === 1 && mode !== 'daily' && Number.isFinite(s.at) && !FIXED_SEED) {
+    const away = (Date.now() - s.at) / 1000;
+    const earned = away > 90 ? Math.round(Math.min(away, 1800) * passiveRate()) : 0;
+    if (earned > 0) { cash += earned; awayInfo = { earned, away }; }
+  }
+  townShown = 0;
   for (const r of RES) { netRate[r] = 0; grossRate[r] = 0; }
   missionIdx = Math.min(missionIdx, maxMission());
   refreshRocket();
@@ -1293,7 +1603,15 @@ function reset() {
     : '<span class="key">Space</span> to start';
   const hq = tileCenter(HQ.i, HQ.j);
   playerPos.set(hq.x + 1.6, 0, hq.z + 1.6);
-  showNews(pickHeadline());
+  $('news-track').textContent = ''; tickerX = 0;
+  $('away').classList.remove('show');
+}
+
+// What the company earns per second while nobody is watching: a trickle from the HQ and a sliver of production.
+function passiveRate() {
+  let value = 0;
+  for (const b of buildings) { const T = TYPES[b.type]; if (T.out) value += T.rate * MULT[b.lvl - 1] * VALUE[T.out]; }
+  return 0.25 * (1 + done * 2) + 0.03 * value;
 }
 
 function newGame() {
@@ -1308,6 +1626,7 @@ function newGame() {
   seedRun(mode === 'daily' ? DAILY_ID : FIXED_SEED ? Number(launchParam('seed')) || 1 : Math.floor(Math.random() * 1e9));
   mod = mode === 'daily' ? DAILY_MOD : null;
   tech = new Set(); contract = null; contractTimer = 60; delivered = 0; runAch = []; researchOpen = false;
+  market = null; marketTimer = 80; coins = []; coinTimer = 6; coinsGot = 0;
   if (mod?.cash) cash = mod.cash;
   if (mod?.hype) hype = mod.hype;
 }
@@ -1317,6 +1636,7 @@ function snapshot() {
     v: 1, cash, res, padLvl, done, missionIdx, hype, riskMod, testFired, scrubUntil, brownoutUntil, eventTimer, newsTimer, rivalNewsTimer,
     launches, fails, coName, time: score, rivals: rivals.map(r => r.p), unlockedSeen,
     mode, seed: runSeed, modId: mod?.id ?? null, daily: runDaily, tech: [...tech], delivered,
+    market, marketTimer, coins, coinTimer, coinsGot, at: Date.now(),
     buildings: buildings.map(b => [b.type, b.i, b.j, b.lvl]),
   };
 }
@@ -1329,6 +1649,8 @@ function loadState(s) {
   mode = s.mode ?? 'free'; runDaily = s.daily ?? DAILY_ID; seedRun(s.seed ?? 1);
   mod = MODS.find(m => m.id === s.modId) ?? null;
   tech = new Set(s.tech ?? []); delivered = s.delivered ?? 0;
+  market = s.market ?? null; marketTimer = s.marketTimer ?? 80; coinTimer = s.coinTimer ?? 6; coinsGot = s.coinsGot ?? 0;
+  coins = Array.isArray(s.coins) ? s.coins.filter(c => Number.isFinite(c?.x) && Number.isFinite(c?.z)) : [];
   for (const [type, i, j, lvl] of s.buildings ?? []) if (TYPES[type]) addBuilding(type, i, j, lvl);
   $('co-input').value = coName;
 }
@@ -1390,10 +1712,11 @@ function recomputeAdj() {
 // Everything that scales a building's output: level, the founder standing by, neighbours, research, the daily twist.
 function outMult(b) {
   let m = MULT[b.lvl - 1] * (b.boosted ? 2 : 1) * (1 + (b.adj || 0));
-  if (b.type === 'scrap') m *= (tech.has('smelt') ? 1.5 : 1) * (mod?.scrap ?? 1);
+  const mk = mkt();
+  if (b.type === 'scrap') m *= (tech.has('smelt') ? 1.5 : 1) * (mod?.scrap ?? 1) * (mk?.scrap ?? 1);
   if (b.type === 'shop' && tech.has('cnc')) m *= 1.5;
-  if (b.type === 'fuel' && tech.has('cryo')) m *= 1.5;
-  if (b.type === 'solar') m *= mod?.solar ?? 1;
+  if (b.type === 'fuel') m *= (tech.has('cryo') ? 1.5 : 1) * (mk?.fuel ?? 1);
+  if (b.type === 'solar') m *= (mod?.solar ?? 1) * (mk?.solar ?? 1);
   return m;
 }
 
@@ -1505,7 +1828,7 @@ function readiness() {
   for (const r in n) { s += Math.min(1, res[r] / n[r]); k++; }
   return s / k;
 }
-const payout = i => Math.round(MISSIONS[i].pay * (1 + hype / 100) * (done === i ? 1.5 : 1) * (tech.has('pr') ? 1.2 : 1));
+const payout = i => Math.round(MISSIONS[i].pay * (1 + hype / 100) * (done === i ? 1.5 : 1) * (tech.has('pr') ? 1.2 : 1) * (mkt()?.pay ?? 1));
 const stocked = () => Object.entries(need()).every(([r, v]) => res[r] >= v);
 function risk() {
   let labs = 0; for (const b of buildings) if (b.type === 'avionics') labs += b.lvl;
@@ -1573,7 +1896,7 @@ function stepLaunch(dt) {
     for (const [r, v] of Object.entries(MISSIONS[L.tier].need)) { back[r] = v * 0.4; res[r] += back[r]; }
     fx.push({ k: 'boom', t: L.t });
     fx.push({ k: 'banner', text: 'Rapid unplanned disassembly', sub: 'Salvaged 40% of the materials · Hype −25' });
-    news(`${coName} rocket "explores alternative flight profiles" in a big way`, true);
+    news(`${coName} rocket "explores alternative flight profiles" in a big way`, true, 'co');
   }
   if (!L.fail && !L.paid && L.t >= 10) {
     L.paid = true; launches++;
@@ -1595,7 +1918,7 @@ function stepLaunch(dt) {
       fx.push({ k: 'text', text: '+' + money(pay), x: PAD_X, y: 4, z: PAD_Z, color: PALETTE.green, big: true });
       if (first) {
         fx.push({ k: 'banner', text: `${M.name}: success!`, sub: L.tier + 1 < 6 ? `Upgrade the pad (U) for the ${MISSIONS[L.tier + 1].name}` : '' });
-        news(`${coName} flies its first ${M.name}. Neighbours "cautiously impressed"`, true);
+        news(`${coName} flies its first ${M.name}. Neighbours "cautiously impressed"`, true, 'co');
       }
     }
     if (first) done = L.tier + 1;
@@ -1690,12 +2013,21 @@ const HEADLINES = [
   'Analysts unsure if space race is "a race" or "a vibe"',
 ];
 let newsLines = [];
-function pickHeadline() { return HEADLINES[Math.floor(random() * HEADLINES.length)]; }
-function news(text, important = false) { newsLines.push({ text, important }); if (important) newsTimer = 0.01; }
-function showNews(text) {
-  const el = $('news');
-  el.classList.add('fade');
-  setTimeout(() => { el.textContent = text; el.classList.remove('fade'); }, 300);
+let lastHeadline = '';
+function pickHeadline() {          // never the same one twice running
+  let h;
+  do h = HEADLINES[Math.floor(random() * HEADLINES.length)]; while (h === lastHeadline);
+  return (lastHeadline = h);
+}
+function news(text, important = false, tag = null) { newsLines.push({ text, important, tag }); if (important) newsTimer = Math.min(newsTimer, 0.01); }
+// The ticker scrolls on its own (in draw); this adds one headline to the end of it.
+let tickerX = 0;
+function showNews(text, tag = null) {
+  const el = document.createElement('span');
+  el.className = 'hl';
+  if (tag) { const chip = document.createElement('span'); chip.className = `chip${tag === 'mkt' ? ' mkt' : ''}`; chip.textContent = tag === 'mkt' ? 'Market' : 'Your company'; el.append(chip); }
+  el.append(text);
+  $('news-track').append(el);
 }
 
 function scale() { return [1, 3, 15, 70, 300, 1200][Math.min(5, done)]; }
@@ -1783,11 +2115,20 @@ function stepWorld(dt) {
       news(`${rv.name} ${['nails a booster landing', 'raises another giant round', 'unveils a bigger engine', 'hires half a university'][Math.floor(rivalRng() * 4)]} (+${Math.round(d * 100)}%)`, true);
     }
   }
+  // market swings: a minute of something, now and then
+  marketTimer -= dt;
+  if (market && score >= market.until) market = null;
+  if (!market && marketTimer <= 0 && done >= 1) {
+    marketTimer = 80 + marketRng() * 50;
+    const m = MARKET[Math.floor(marketRng() * MARKET.length)];
+    market = { id: m.id, until: score + 60 };
+    news(m.text, true, 'mkt');
+  }
   newsTimer -= dt;
   if (newsTimer <= 0) {
-    newsTimer = 9;
+    newsTimer = 5;
     const line = newsLines.shift();
-    fx.push({ k: 'news', text: line ? line.text : pickHeadline() });
+    if (line) fx.push({ k: 'news', text: line.text, tag: line.tag });
   }
   if (!event) {
     eventTimer -= dt;
@@ -1803,6 +2144,33 @@ function stepWorld(dt) {
 }
 
 // ---------- the round ----------
+// Coin bubbles float up on empty tiles now and then; walk into one (or click it) to pocket the cash.
+function stepCoins(dt) {
+  coinTimer -= dt;
+  if (coinTimer <= 0) {
+    coinTimer = 20 + coinRng() * 12;
+    if (coins.length < 3) {
+      const near = coinsGot === 0 ? [[HQ.i + 1, HQ.j], [HQ.i - 1, HQ.j], [HQ.i, HQ.j - 1]] : [];   // the first one turns up by the HQ
+      for (let tries = 0; tries < 40; tries++) {
+        const [i, j] = near[tries] ?? [Math.floor(coinRng() * GRID), Math.floor(coinRng() * GRID)];
+        if (occAt(i, j) || coins.some(c => c.i === i && c.j === j)) continue;
+        const c = tileCenter(i, j);
+        coins.push({ i, j, x: c.x, z: c.z, value: Math.round(COIN_VALUE[Math.min(5, done)] * (1 + hype / 200)) });
+        break;
+      }
+    }
+  }
+  const at = wasClicked(0) && !placing ? pickPlane(0.9) : null;
+  for (let k = coins.length - 1; k >= 0; k--) {
+    const c = coins[k];
+    const got = Math.hypot(c.x - playerPos.x, c.z - playerPos.z) < 1.3 || (at && Math.hypot(c.x - at.x, c.z - at.z) < 1.3) || occAt(c.i, c.j);
+    if (!got) continue;
+    cash += c.value; coins.splice(k, 1); coinsGot++;
+    fx.push({ k: 'coin', x: c.x, z: c.z, value: c.value });
+    if (coinsGot >= 10) award('coins');
+  }
+}
+
 function blocked(x, z) {
   if (x < -HALF - 9 || x > HALF + 9 || z < -HALF - 7 || z > HALF + 10) return true;
   for (const [dx, dz] of [[-0.3, -0.3], [0.3, -0.3], [-0.3, 0.3], [0.3, 0.3]]) {
@@ -1885,6 +2253,8 @@ function update(dt) {
     if (!blocked(playerPos.x, nz)) playerPos.z = nz;
     playerMoving = 1;
   } else playerMoving = 0;
+
+  stepCoins(dt);
 
   // the founder doubles the output of whatever is close by
   for (const b of buildings) { const c = tileCenter(b.i, b.j); b.boosted = Math.hypot(c.x - playerPos.x, c.z - playerPos.z) < (tech.has('drones') ? 4.3 : 2.4); }
@@ -1998,7 +2368,13 @@ function runFx() {
         break;
       }
       case 'event': sound(740, 0.09, 'sine', 980, 0.09); setTimeout(() => sound(980, 0.12, 'sine', 980, 0.08), 110); break;
-      case 'news': showNews(e.text); break;
+      case 'news': showNews(e.text, e.tag); break;
+      case 'coin': {
+        popText(`+${money(e.value)}`, new THREE.Vector3(e.x, 1.8, e.z), PALETTE.yellow, true);
+        for (const [k, f] of [[0, 988], [1, 1319], [2, 1568]]) setTimeout(() => sound(f, 0.16, 'triangle', f, 0.07), k * 60);
+        for (let k = 0; k < 26; k++) { const a = Math.random() * 6.28; bits.spawn(e.x, 1.0, e.z, Math.cos(a) * 2.6, 2 + Math.random() * 2.5, Math.sin(a) * 2.6, k % 2 ? pc('yellow') : WHITE, 0.8); }
+        break;
+      }
     }
   }
 }
@@ -2030,10 +2406,85 @@ function dayNight() {
   sun.intensity = sunBase * (0.1 + 0.9 * dayLight);
   hemi.intensity = hemiBase * (0.3 + 0.7 * dayLight);
   sun.color.setRGB(1, 1, 1).lerp(pc('orange'), Math.max(0, 1 - Math.abs(dayLight - 0.4) * 4) * 0.45);
-  scene.background.copy(bgDay).lerp(bgNight, night * (DARK ? 0.9 : 0.55));
+  scene.background.copy(bgDay).lerp(bgNight, night * (DARK ? 0.9 : CARTOON ? 0.8 : 0.55));
   scene.fog.color.copy(scene.background);
   stars.material.opacity = Math.max(0, night - 0.45) * 1.8;
   stars.position.copy(camTarget);
+}
+
+// The town lives in draw: it changes no rules, so it keeps moving on every screen.
+function drawTown(dt, t, live) {
+  const title = state === 'title';
+  const want = title ? 34 : Math.min(houses.length, 12 + done * 9 + Math.floor(buildings.length / 2));
+  houses.forEach((h, k) => {
+    const on = k < want;
+    if (on && !h.visible) { h.visible = true; h.userData.drop = state === 'playing' && townShown > 0 ? 1 : 0; }
+    else if (!on && h.visible) h.visible = false;
+    const u = h.userData;
+    if (u.drop > 0 && live) {
+      u.drop = Math.max(0, u.drop - dt * 1.8);
+      h.position.y = u.drop * u.drop * 9;
+      h.scale.setScalar(u.sc * (1 - u.drop * 0.25));
+      if (u.drop === 0) for (let j = 0; j < 18; j++) { const a = Math.random() * 6.28; smoke.spawn(h.position.x + Math.cos(a) * 2, 0.2, h.position.z + Math.sin(a) * 2, Math.cos(a) * 2, 0.4, Math.sin(a) * 2, tint(COL.dirt, 0.3), 1); }
+    }
+  });
+  townShown = want;
+
+  const people = title ? 14 : Math.min(walkers.length, 6 + done * 3 + Math.floor(buildings.length / 3));
+  walkers.forEach((w, k) => {
+    w.obj.visible = k < people;
+    if (!w.obj.visible || !live) return;
+    const moving = w.wait <= 0;
+    if (moving) {
+      w.s += w.dir * w.speed * dt / w.len;
+      if (w.s > 1 || w.s < 0) { w.s = THREE.MathUtils.clamp(w.s, 0, 1); w.dir *= -1; }
+      if (Math.random() < dt * 0.04) w.wait = 1 + Math.random() * 3;
+    } else w.wait -= dt;
+    if (w.mixer && moving !== w.moving) {
+      const [on, off] = moving ? [w.walk, w.idle] : [w.idle, w.walk];
+      on.reset().fadeIn(0.25).play(); off.fadeOut(0.25);
+    }
+    w.moving = moving;
+    const [x1, z1, x2, z2] = w.path, dx = (x2 - x1) / w.len, dz = (z2 - z1) / w.len;
+    w.obj.position.set(x1 + (x2 - x1) * w.s - dz * w.off, w.mixer ? w.baseY : Math.abs(Math.sin(t * 9 + k)) * 0.06 * (moving ? 1 : 0), z1 + (z2 - z1) * w.s + dx * w.off);
+    w.obj.rotation.y = Math.atan2(dx * w.dir, dz * w.dir);
+    w.mixer?.update(dt);
+  });
+
+  const traffic = title ? 5 : Math.min(cars.length, 2 + done + Math.floor(buildings.length / 8));
+  cars.forEach((c, k) => {
+    c.visible = k < traffic;
+    if (!c.visible || !live) return;
+    const u = c.userData;
+    u.x += u.dir * u.speed * dt;
+    if (u.x > ROAD_END) u.x -= ROAD_END * 2; else if (u.x < -ROAD_END) u.x += ROAD_END * 2;
+    c.position.set(u.x, 0.08, u.z);
+    c.rotation.y = u.dir > 0 ? Math.PI / 2 : -Math.PI / 2;
+    for (const w of u.wheels) w.rotation.x += u.speed * dt / 0.3;
+  });
+
+  coinViz.forEach((g, k) => {
+    const c = state === 'playing' || state === 'paused' ? coins[k] : null;
+    g.visible = !!c;
+    if (!c) return;
+    const u = g.userData, y = 1.05 + Math.sin(t * 2.4 + k * 2) * 0.15;
+    g.position.set(c.x, 0, c.z);
+    u.spin.position.y = y; u.bubble.position.y = y;
+    u.spin.rotation.y = t * 2.6;
+    u.bubble.scale.setScalar(1 + Math.sin(t * 3 + k) * 0.04);
+    u.shadow.position.y = 0.03; u.shadow.scale.setScalar(1 - (y - 1.05) * 0.8);
+  });
+}
+
+// The headlines ticker scrolls along, topped up with filler whenever it runs short.
+function drawTicker(dt) {
+  const wrap = $('news-wrap'), track = $('news-track');
+  if (!wrap.clientWidth) return;
+  if (state !== 'paused') tickerX -= dt * 70;
+  const first = track.firstElementChild;
+  if (first && first.offsetWidth + 30 + tickerX < 0) { tickerX += first.offsetWidth + 30; first.remove(); }
+  if (track.offsetWidth + tickerX < wrap.clientWidth + 60) showNews(pickHeadline());
+  track.style.transform = `translateX(${tickerX}px)`;
 }
 
 function landFx(x, z, color) {
@@ -2071,6 +2522,25 @@ function draw(dt) {
   let diff = want - player.rotation.y; diff = Math.atan2(Math.sin(diff), Math.cos(diff));
   player.rotation.y += diff * Math.min(1, dt * 14);
   playerLegs.forEach((leg, k) => { leg.rotation.x = playerMoving ? Math.sin(t * 12 + k * Math.PI) * 0.6 : 0; });
+  if (playerKit) {
+    const moving = !!playerMoving && state === 'playing';
+    if (moving !== playerKit.moving) {
+      playerKit.moving = moving;
+      const [on, off] = moving ? [playerKit.walk, playerKit.idle] : [playerKit.idle, playerKit.walk];
+      on.reset().fadeIn(0.15).play(); off.fadeOut(0.15);
+    }
+    player.position.y = 0;
+    if (live) playerKit.mixer.update(dt * (moving && isHeld('sprint') ? 1.6 : 1.2));
+  }
+  if (state === 'playing' && awayInfo && !awayShown) {
+    awayShown = true;
+    $('away-cash').textContent = `+${money(awayInfo.earned)}`;
+    const mins = Math.round(awayInfo.away / 60);
+    $('away-text').textContent = `Your crew sold spare stock while you were gone${mins >= 2 ? ` (${mins >= 60 ? Math.floor(mins / 60) + ' h ' : ''}${mins % 60} min` : ''}${awayInfo.away > 1800 ? ', paid for the first 30' : ''}${mins >= 2 ? ')' : ''}.`;
+    $('away').classList.add('show');
+    setTimeout(() => $('away').classList.remove('show'), 12000);
+    for (const f of [523, 659, 784, 1047]) sound(f, 0.3, 'triangle', f, 0.05);
+  }
 
   // buildings: cranes swing, flames flicker, chimneys smoke, finished goods pop out
   let ringN = 0;
@@ -2156,15 +2626,22 @@ function draw(dt) {
     }
   }
 
+  drawTown(dt, t, live);
+  drawTicker(dt);
+
   // the camera: follows the founder, pulls back and looks up during a launch, orbits on the title
   zoom = THREE.MathUtils.damp(zoom, zoomTarget, 6, dt);
   if (state === 'title') {
+    // the diorama: the base slowly turning on the right, the logo and buttons on the left
+    if (camera.aspect > 1.15 && innerWidth > 760) camera.setViewOffset(innerWidth, innerHeight, -innerWidth * 0.2, 0, innerWidth, innerHeight);
+    else if (camera.view?.enabled) camera.clearViewOffset();
     const a = t * 0.06, r = 34;
-    camTarget.set(2, 0, -3);
+    camTarget.set(2, 0, 1);
     camera.position.set(camTarget.x + Math.sin(a) * r * aspectPull(), 22 * aspectPull(), camTarget.z + Math.cos(a) * r * aspectPull());
     camera.lookAt(camTarget);
     camInit = false;
   } else {
+    if (camera.view?.enabled) camera.clearViewOffset();
     const focus = tmpV.copy(playerPos);
     let pull = 1, orbit = 0;
     if (launch && launch.t > 2) {           // ride along with the rocket, slowly circling it
@@ -2237,6 +2714,9 @@ function setHtml(id, html) { const el = $(id); if (el.dataset.html !== html) { e
 function updateHud() {
   $('co-name').textContent = coName;
   setHtml('mod-line', mode === 'daily' ? `Daily #${DAILY_NO}${mod ? ` · ${mod.name}: ${mod.info}` : ''}` : '');
+  const mk = mkt();
+  $('market').classList.toggle('show', !!mk);
+  if (mk) $('market').textContent = `Market: ${mk.chip} · ${Math.max(0, Math.ceil(market.until - score))}s`;
   $('cash').textContent = money(cash);
   $('hype-text').textContent = `${Math.round(hype)} · payouts ×${(1 + hype / 100).toFixed(2)}`;
   $('hype-bar').style.width = `${Math.min(100, hype / 1.5)}%`;
@@ -2353,6 +2833,8 @@ if (launchParam('debug') !== null) {
     tryPlace, tryUpgrade, tryUpgradePad, tryLaunch, buildCost, upgradeCost, stocked, bottleneck, risk, maxMission,
     step(seconds) { const n = Math.round(seconds * 120); for (let k = 0; k < n && state === 'playing'; k++) update(1 / 120); },
     TYPES, MISSIONS, PAD_COST, TECHS, buyTech, get tech() { return tech; },
+    get coins() { return coins; }, get coinsGot() { return coinsGot; }, get market() { return market; }, get away() { return awayInfo; },
+    setPlayer(x, z) { playerPos.set(x, 0, z); }, passiveRate, payout, houses, walkers, cars,
   };
   const fpsEl = document.createElement('div');
   fpsEl.style.cssText = 'position:fixed;left:50%;top:60px;z-index:99;font:700 16px monospace;background:#000a;color:#fff;padding:4px 8px';
