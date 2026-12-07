@@ -248,7 +248,7 @@
   #lb-note { font-size: 13px; margin: 10px 0 0; }
   #board .btn { width: 100%; margin: 12px 0 0; }
   .lbonly { display: none !important; }
-  body.lb .lbonly { display: revert !important; }
+  body.has-lb .lbonly { display: revert !important; }   /* not .lb: that's the launch letterbox bars */
 
   /* ---------- the cartoon look: the hosted page, where no desktop theme is handed in ---------- */
   body.cartoon { font-family: Fredoka, ui-rounded, "SF Pro Rounded", Nunito, system-ui, sans-serif; --edge: #4a3426; --cream: #fff8ec; --gold: #ffc43d; }
@@ -2854,7 +2854,7 @@ function shareText() {
 const LB_TEST = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/?$/.test(launchParam('lb') ?? '') ? launchParam('lb') : null;
 const LB_URL = (LB_TEST ?? globalThis.LEADERBOARD_URL ?? '').replace(/\/$/, '') || null;
 const LB_SEND = !!LB_URL && !FIXED_SEED && launchParam('debug') === null;
-if (LB_URL) document.body.classList.add('lb');
+if (LB_URL) document.body.classList.add('has-lb');
 function playerId() {
   let id = saved.get('pid', null);
   if (typeof id !== 'string' || !/^[a-z0-9]{24}$/.test(id)) {
